@@ -658,7 +658,7 @@
     // 3. Consulta en vivo a Open-Meteo cada 2 segundos
     async function fetchWeather() {
       try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max&timezone=America%2FSantiago&forecast_days=7&_t=${Date.now()}`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max&timezone=America%2FSantiago&forecast_days=7`;
         const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) throw new Error('Error de red');
         const data = await res.json();
