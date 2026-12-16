@@ -800,7 +800,7 @@
     }
 
     fetchWeather();
-    setInterval(fetchWeather, 2000);
+    setInterval(fetchWeather, 60000);
 
     function isValidEmailFormat(val) {
       return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(val || '').trim());
