@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Tiempo en Lo Herrera · San Bernardo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sky-c1: #062c5c;
+      --sky-c2: #0c5aa6;
+      --sky-c3: #1d8fe1;
+      --sky-c4: #67c8ff;
+      --sun-x: 78%;
+      --sun-y: 16%;
+      --sun-color: rgba(255, 244, 194, 0.52);
+      --sun-mid: rgba(125, 211, 252, 0.24);
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      position: relative;
+      overflow-x: hidden;
+      min-height: 100vh;
+      color: #ffffff;
+      background-color: #072b58;
+    }
+    .sky-backdrop {
+      position: fixed;
+      inset: -14%;
+      z-index: -2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at var(--sun-x) var(--sun-y), var(--sun-color) 0%, var(--sun-mid) 22%, rgba(255, 255, 255, 0) 48%),
+        linear-gradient(155deg, var(--sky-c1) 0%, var(--sky-c2) 38%, var(--sky-c3) 72%, var(--sky-c4) 100%);
+      background-size: 145% 145%, 160% 160%;
+      animation: skyDrift 26s ease-in-out infinite alternate;
+      transition: filter 1.2s ease;
+    }
+    .sky-stars {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1s ease;
+      background-image:
+        radial-gradient(1.8px 1.8px at 7% 12%, rgba(255, 255, 255, 1), transparent),
+        radial-gradient(1.2px 1.2px at 15% 28%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(2.2px 2.2px at 23% 10%, rgba(255, 255, 255, 0.95), transparent),
+        radial-gradient(1.2px 1.2px at 31% 42%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.8px 1.8px at 39% 18%, rgba(255, 255, 255, 0.9), transparent),
+        radial-gradient(1.2px 1.2px at 47% 26%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(2.2px 2.2px at 56% 13%, rgba(255, 255, 255, 1), transparent),
+        radial-gradient(1.2px 1.2px at 63% 36%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1.8px 1.8px at 72% 20%, rgba(255, 255, 255, 0.95), transparent),
+        radial-gradient(1.2px 1.2px at 81% 15%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(2.2px 2.2px at 89% 30%, rgba(255, 255, 255, 1), transparent),
+        radial-gradient(1.2px 1.2px at 95% 11%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.2px 1.2px at 11% 54%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.8px 1.8px at 27% 63%, rgba(255, 255, 255, 0.88), transparent),
+        radial-gradient(1.2px 1.2px at 43% 52%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(1.8px 1.8px at 66% 58%, rgba(255, 255, 255, 0.9), transparent),
+        radial-gradient(1.2px 1.2px at 84% 50%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.8px 1.8px at 20% 78%, rgba(255, 255, 255, 0.82), transparent),
+        radial-gradient(1.2px 1.2px at 51% 84%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.8px 1.8px at 77% 76%, rgba(255, 255, 255, 0.88), transparent),
+        radial-gradient(1.5px 1.5px at 91% 72%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.2px 1.2px at 5% 88%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.5px 1.5px at 61% 90%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.2px 1.2px at 96% 86%, rgba(255, 255, 255, 0.75), transparent);
+      animation: starsTwinkle 5s ease-in-out infinite alternate;
+    }
+    .sky-sun-orb {
+      position: fixed;
+      top: calc(var(--sun-y, 16%) - 48px);
+      left: calc(var(--sun-x, 78%) - 48px);
+      width: 96px;
+      height: 96px;
+      border-radius: 9999px;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.9s ease, top 1.2s ease, left 1.2s ease;
+      background: radial-gradient(circle, rgba(255, 252, 224, 1) 0%, rgba(253, 224, 71, 0.92) 36%, rgba(251, 191, 36, 0.35) 68%, rgba(251, 191, 36, 0) 100%);
+      box-shadow: 0 0 48px 16px rgba(254, 240, 138, 0.55), 0 0 110px 36px rgba(125, 211, 252, 0.35);
+    }
+    @keyframes starsTwinkle {
+      0% { opacity: 0.78; }
+      100% { opacity: 1; }
+    }
+    .sky-clouds {
+      position: fixed;
+      inset: -12%;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 38% 18% at 20% 28%, rgba(255, 255, 255, 0.14), transparent 70%),
+        radial-gradient(ellipse 46% 20% at 75% 42%, rgba(224, 242, 254, 0.12), transparent 72%),
+        radial-gradient(ellipse 42% 22% at 45% 78%, rgba(186, 230, 253, 0.10), transparent 75%);
+      filter: blur(18px);
+      animation: cloudsGlide 34s linear infinite alternate;
+      transition: opacity 0.8s ease, filter 0.8s ease;
+    }
+    @keyframes skyDrift {
+      0% {
+        background-position: 12% 15%, 0% 0%;
+        transform: scale(1) translate3d(-1.5%, -1%, 0);
+      }
+      50% {
+        background-position: 82% 25%, 65% 45%;
+        transform: scale(1.04) translate3d(1.5%, 1.2%, 0);
+      }
+      100% {
+        background-position: 35% 65%, 100% 85%;
+        transform: scale(1.02) translate3d(-1%, 1.5%, 0);
+      }
+    }
+    @keyframes cloudsGlide {
+      0% {
+        transform: translate3d(-3%, -1%, 0);
+      }
+      100% {
+        transform: translate3d(3%, 2%, 0);
+      }
+    }
+    .font-mono-clock {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22);
+    }
+    .glass-dark {
+      background: rgba(15, 23, 42, 0.35);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulse-dot 1s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-400 selection:text-slate-950">
+  <div class="sky-backdrop" aria-hidden="true"></div>
+  <div class="sky-stars" id="sky-stars" aria-hidden="true"></div>
+  <div class="sky-sun-orb" id="sky-sun-orb" aria-hidden="true"></div>
+  <div class="sky-clouds" id="sky-clouds" aria-hidden="true"></div>
+
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-10 space-y-6">
+
+    <!-- Banner Superior de Publicidad (al principio) -->
+    <aside aria-label="Publicidad superior" class="glass rounded-2xl p-3 sm:p-4 border border-amber-300/30 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3 text-center sm:text-left">
+        <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider shrink-0">
+          Publicidad · Banner Superior
+        </span>
+        <span class="text-xs sm:text-sm text-white/90 font-medium">
+          Espacio disponible para anuncios o marcas · Contacto comercial:
+          <a href="mailto:respina305@gmail.com?subject=Publicidad%20-%20Lo%20Herrera%20Clima" class="font-bold text-amber-300 underline hover:text-amber-200">
+            respina305@gmail.com
+          </a>
+        </span>
+      </div>
+      <a href="mailto:respina305@gmail.com?subject=Consulta%20Banner%20Superior" class="px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white transition shrink-0">
+        Cotizar espacio ↗
+      </a>
+    </aside>
+
+    <!-- Layout con banners laterales en pantallas grandes y contenido central -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+      <!-- Banner Lateral Izquierdo -->
+      <aside aria-label="Publicidad lateral izquierda" class="hidden xl:block xl:col-span-2 sticky top-6">
+        <div class="glass rounded-3xl p-4 border border-amber-300/25 text-center space-y-3 min-h-[360px] flex flex-col justify-between">
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 font-bold text-[10px] uppercase tracking-wider">
+            Publicidad Izq.
+          </span>
+          <div class="space-y-2 my-auto">
+            <p class="text-sm font-extrabold text-white leading-snug">
+              Tu marca aquí
+            </p>
+            <p class="text-xs text-white/75 leading-relaxed">
+              Banner lateral visible en escritorio para negocios y servicios locales.
+            </p>
+          </div>
+          <a href="mailto:respina305@gmail.com?subject=Publicidad%20Lateral%20Izquierda" class="block w-full py-2 px-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] transition break-all">
+            respina305@gmail.com
+          </a>
+        </div>
+      </aside>
+
+      <!-- Columna Principal -->
+      <div class="xl:col-span-8 space-y-6">
+
+    <!-- Barra Superior: Ubicación + Reloj en vivo + Estado de actualización -->
+    <header class="glass rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold tracking-wide uppercase mb-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+          En vivo · Clima cada 2s · Frase cada 16s
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-2">
+          📍 Lo Herrera, San Bernardo
+        </h1>
+        <p class="text-sm text-white/75 mt-0.5">Región Metropolitana, Chile · Sector Rural Sur · Donde el sol cobra peaje</p>
+      </div>
+
+      <!-- Reloj con segundero -->
+      <div class="glass-dark rounded-2xl px-5 py-3.5 w-full md:w-auto flex items-center justify-between md:justify-end gap-5">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-white/60 font-semibold">Hora Oficial Chile</div>
+          <div id="live-clock" class="font-mono-clock text-2xl sm:text-3xl font-bold tracking-tight text-sky-300">
+            --:--:--
+          </div>
+          <div id="live-date" class="text-xs text-white/70 capitalize mt-0.5">Cargando fecha...</div>
+        </div>
+        <div class="text-right border-l border-white/15 pl-4">
+          <div class="text-[11px] uppercase tracking-wider text-white/60 font-semibold">Último dato</div>
+          <div id="last-sync" class="font-mono-clock text-sm font-bold text-emerald-300 mt-1">--:--:--</div>
+          <div id="sync-count" class="text-[11px] text-white/60 mt-0.5">Sincronizando...</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tarjeta Principal: Temperatura Actual + Dicho Chileno -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <section class="glass rounded-3xl p-6 sm:p-8 lg:col-span-7 flex flex-col justify-between relative overflow-hidden">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-white/70">Ahora mismo en el sector</span>
+            <div class="flex items-baseline gap-3 mt-2">
+              <span id="current-temp" class="text-6xl sm:text-7xl font-extrabold tracking-tighter">--°</span>
+              <div class="space-y-1">
+                <div id="current-desc" class="text-xl sm:text-2xl font-bold text-white">Cargando...</div>
+                <div id="feels-like" class="text-sm text-white/80 font-medium">Sensación: --°</div>
+              </div>
+            </div>
+          </div>
+          <div id="weather-icon" class="w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center shrink-0">
+            <!-- Icono SVG dinámico -->
+          </div>
+        </div>
+
+        <!-- Frase Chilena Destacada -->
+        <div class="mt-6 glass-dark rounded-2xl p-4 sm:p-5 border-l-4 border-amber-400">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">
+              🇨🇱 El Parte del Tiempo en Lo Herrera
+            </span>
+            <span id="phrase-meta" class="font-mono-clock text-[11px] text-white/60">
+              Rota cada 16s
+            </span>
+          </div>
+          <p id="chilean-phrase" class="text-lg sm:text-xl font-extrabold text-white leading-snug">
+            “Cachando cómo está el cielo por estos lados...”
+          </p>
+          <p id="chilean-tip" class="text-xs sm:text-sm text-white/80 mt-1.5">
+            Espera un segundo que estamos mirando pa' fuera.
+          </p>
+        </div>
+      </section>
+
+      <!-- Métricas Secundarias (2x2) -->
+      <section class="lg:col-span-5 grid grid-cols-2 gap-4">
+        <div class="glass rounded-3xl p-5 flex flex-col justify-between">
+          <div class="text-xs font-bold uppercase tracking-wider text-white/70 flex items-center gap-1.5">
+            🌡️ Sensación Térmica
+          </div>
+          <div id="metric-apparent" class="text-3xl font-extrabold mt-3">--°C</div>
+          <div id="metric-apparent-desc" class="text-xs text-white/80 mt-1 leading-snug">Lo que siente el pellejo de verdad</div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 flex flex-col justify-between">
+          <div class="text-xs font-bold uppercase tracking-wider text-white/70 flex items-center gap-1.5">
+            💧 Humedad
+          </div>
+          <div id="metric-humidity" class="text-3xl font-extrabold mt-3">--%</div>
+          <div id="metric-humidity-desc" class="text-xs text-white/80 mt-1 leading-snug">Nivel en el ambiente</div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 flex flex-col justify-between">
+          <div class="text-xs font-bold uppercase tracking-wider text-white/70 flex items-center gap-1.5">
+            💨 Viento
+          </div>
+          <div id="metric-wind" class="text-3xl font-extrabold mt-3">-- <span class="text-base font-semibold">km/h</span></div>
+          <div id="metric-wind-desc" class="text-xs text-white/80 mt-1 leading-snug">Brisa en el valle</div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 flex flex-col justify-between">
+          <div class="text-xs font-bold uppercase tracking-wider text-white/70 flex items-center gap-1.5">
+            ☀️ Índice UV
+          </div>
+          <div id="metric-uv" class="text-3xl font-extrabold mt-3">--</div>
+          <div id="metric-uv-desc" class="text-xs text-white/80 mt-1 leading-snug">Radiación solar</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Pronóstico por Horas (Próximas 24h) -->
+    <section class="glass rounded-3xl p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold tracking-tight">⏰ Cómo se viene el día (Hora a hora)</h2>
+          <p class="text-xs text-white/70 mt-0.5">Pa' cachar cuándo pega el sol y cuándo se pone sabroso</p>
+        </div>
+        <span class="text-xs text-white/70 shrink-0">Desliza →</span>
+      </div>
+      <div id="hourly-container" class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+        <!-- Tarjetas horarias -->
+      </div>
+    </section>
+
+    <!-- Pronóstico Semanal (7 Días) -->
+    <section class="glass rounded-3xl p-5 sm:p-6">
+      <div class="mb-4">
+        <h2 class="text-base sm:text-lg font-extrabold tracking-tight">📅 Lo que se viene en la semana</h2>
+        <p class="text-xs text-white/70 mt-0.5">El pronóstico día por día pa' planificar chela, jugo o parca</p>
+      </div>
+      <div id="daily-container" class="divide-y divide-white/10">
+        <!-- Filas diarias -->
+      </div>
+    </section>
+
+    
+
+    <!-- Caja de Comentarios (solo requiere correo válido) -->
+    <section class="glass rounded-3xl p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold tracking-tight flex items-center gap-2">
+            💬 Caja de Comentarios
+          </h2>
+          <p class="text-xs text-white/70 mt-0.5">
+            Solo necesitas ingresar un correo válido para comentar. Puedes editar o eliminar tus propios comentarios; todo queda registrado en el log.
+          </p>
+        </div>
+        <span id="comments-count-badge" class="font-mono-clock text-xs font-bold px-3 py-1 rounded-full bg-white/15 text-amber-200 self-start sm:self-auto">
+          0 comentarios
+        </span>
+      </div>
+
+      <form id="comment-form" onsubmit="submitComment(event)" class="glass-dark rounded-2xl p-4 space-y-3 border border-white/15">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-5">
+            <label for="comment-email" class="block text-xs font-bold uppercase tracking-wider text-white/75 mb-1">
+              Correo válido *
+            </label>
+            <input
+              id="comment-email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="tu.correo@ejemplo.cl"
+              class="w-full rounded-xl bg-slate-950/60 border border-white/20 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder:text-white/40"
+            />
+          </div>
+          <div class="sm:col-span-7">
+            <label for="comment-text" class="block text-xs font-bold uppercase tracking-wider text-white/75 mb-1">
+              Comentario *
+            </label>
+            <input
+              id="comment-text"
+              type="text"
+              required
+              maxlength="400"
+              placeholder="Escribe qué tal está el calor o deja un saludo..."
+              class="w-full rounded-xl bg-slate-950/60 border border-white/20 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder:text-white/40"
+            />
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span id="comment-status" class="text-xs text-white/70"></span>
+          <button
+            type="submit"
+            id="comment-submit-btn"
+            class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm transition cursor-pointer self-end sm:self-auto"
+          >
+            Publicar comentario
+          </button>
+        </div>
+      </form>
+
+      <div id="comments-list" class="mt-4 space-y-2.5">
+        <div class="text-xs text-white/60">Cargando comentarios...</div>
+      </div>
+    </section>
+
+      </div>
+
+      <!-- Banner Lateral Derecho -->
+      <aside aria-label="Publicidad lateral derecha" class="hidden xl:block xl:col-span-2 sticky top-6">
+        <div class="glass rounded-3xl p-4 border border-amber-300/25 text-center space-y-3 min-h-[360px] flex flex-col justify-between">
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 font-bold text-[10px] uppercase tracking-wider">
+            Publicidad Der.
+          </span>
+          <div class="space-y-2 my-auto">
+            <p class="text-sm font-extrabold text-white leading-snug">
+              Anuncia acá
+            </p>
+            <p class="text-xs text-white/75 leading-relaxed">
+              Espacio lateral para promociones, locales o auspiciadores.
+            </p>
+          </div>
+          <a href="mailto:respina305@gmail.com?subject=Publicidad%20Lateral%20Derecha" class="block w-full py-2 px-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] transition break-all">
+            respina305@gmail.com
+          </a>
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- Contacto visible para publicidad -->
+    <section aria-label="Contacto para publicidad" class="glass rounded-3xl p-5 sm:p-6 border border-amber-300/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div>
+        <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+          📣 Publicidad y Auspicios
+        </div>
+        <h2 class="text-base sm:text-lg font-extrabold text-white mt-0.5">
+          ¿Quieres poner tu publicidad en el banner superior o en los costados?
+        </h2>
+        <p class="text-xs sm:text-sm text-white/80 mt-1">
+          Escríbenos directamente a
+          <a href="mailto:respina305@gmail.com?subject=Publicidad%20en%20el%20sitio" class="font-bold text-amber-300 underline hover:text-amber-200">
+            respina305@gmail.com
+          </a>
+        </p>
+      </div>
+      <a
+        href="mailto:respina305@gmail.com?subject=Publicidad%20en%20el%20sitio"
+        class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm transition shrink-0"
+      >
+        Contactar: respina305@gmail.com
+      </a>
+    </section>
+
+    <footer class="text-center text-xs text-white/65 pb-4">
+      Datos meteorológicos en vivo vía Open-Meteo · Lo Herrera (-33.6667, -70.7500) · 862 frases chilenas · ¡A tomar agüita, jugo o destaparse una chela!
+    </footer>
+
+  </div>
+
+  <script>
+    const LAT = -33.6667;
+    const LON = -70.7500;
+    let updateCounter = 0;
+
+    // Banco de frases chilenas clasificadas por condición y temperatura
+    const CHILEAN_PHRASE_POOLS = {"extreme_heat": [{"p": "¡Tan cayendo los jotes asaos!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Hace más calor que en la raja 'e satanás!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' destapar una sudorosa al tiro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Se derrite hasta el asfalto en Lo Herrera!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Parece horno crematorio esta weá!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡El sol pega más fuerte que padrastro curao!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta más caluroso que calzón 'e bailarina!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡A los perros les da calor y ladran a la sombra!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Te sopeai entero con solo mirar pa' fuera!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡El aire quema como sopa recién servida!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Está pegando el sol como cobrador de gota a gota!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Se cuecen los huevos en el capó del auto!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Calor qliao insoportable en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' meterse a un estanque con hielo y no salir más!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Sudai hasta por los poros que no teniai!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡El sol está más pesado que vaca en brazos!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Puro vapor saliendo de la tierra, weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ni el viento quiere soplar de lo caliente que está!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Toma jugo o agua helada al seco antes de que te dé el patatús!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Destápate una chela bien fría o métete bajo la manguera, weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Tan cayendo los jotes asaos en Lo Herrera!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Hace más calor que en la raja 'e satanás en Lo Herrera!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' destapar una sudorosa al tiro en Lo Herrera!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Parece horno crematorio esta weá en Lo Herrera!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡El sol pega más fuerte que padrastro curao en Lo Herrera!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta más caluroso que calzón 'e bailarina en Lo Herrera!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡A los perros les da calor y ladran a la sombra en Lo Herrera!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Te sopeai entero con solo mirar pa' fuera en Lo Herrera!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡El aire quema como sopa recién servida en Lo Herrera!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Está pegando el sol como cobrador de gota a gota en Lo Herrera!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Se cuecen los huevos en el capó del auto en Lo Herrera!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Calor qliao insoportable en San Beka en Lo Herrera!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' meterse a un estanque con hielo y no salir más en Lo Herrera!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Sudai hasta por los poros que no teniai en Lo Herrera!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡El sol está más pesado que vaca en brazos en Lo Herrera!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Puro vapor saliendo de la tierra, weón en Lo Herrera!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ni el viento quiere soplar de lo caliente que está en Lo Herrera!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Toma jugo o agua helada al seco antes de que te dé el patatús en Lo Herrera!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Destápate una chela bien fría o métete bajo la manguera, weón en Lo Herrera!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Tan cayendo los jotes asaos acá en San Beka!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Hace más calor que en la raja 'e satanás acá en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' destapar una sudorosa al tiro acá en San Beka!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Se derrite hasta el asfalto en Lo Herrera acá en San Beka!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Parece horno crematorio esta weá acá en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡El sol pega más fuerte que padrastro curao acá en San Beka!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta más caluroso que calzón 'e bailarina acá en San Beka!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡A los perros les da calor y ladran a la sombra acá en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Te sopeai entero con solo mirar pa' fuera acá en San Beka!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡El aire quema como sopa recién servida acá en San Beka!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Está pegando el sol como cobrador de gota a gota acá en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Se cuecen los huevos en el capó del auto acá en San Beka!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' meterse a un estanque con hielo y no salir más acá en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Sudai hasta por los poros que no teniai acá en San Beka!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡El sol está más pesado que vaca en brazos acá en San Beka!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Puro vapor saliendo de la tierra, weón acá en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ni el viento quiere soplar de lo caliente que está acá en San Beka!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Toma jugo o agua helada al seco antes de que te dé el patatús acá en San Beka!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Destápate una chela bien fría o métete bajo la manguera, weón acá en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Tan cayendo los jotes asaos en el sector!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Hace más calor que en la raja 'e satanás en el sector!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' destapar una sudorosa al tiro en el sector!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Se derrite hasta el asfalto en Lo Herrera en el sector!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Parece horno crematorio esta weá en el sector!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡El sol pega más fuerte que padrastro curao en el sector!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta más caluroso que calzón 'e bailarina en el sector!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡A los perros les da calor y ladran a la sombra en el sector!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Te sopeai entero con solo mirar pa' fuera en el sector!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡El aire quema como sopa recién servida en el sector!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Está pegando el sol como cobrador de gota a gota en el sector!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Se cuecen los huevos en el capó del auto en el sector!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Calor qliao insoportable en San Beka en el sector!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' meterse a un estanque con hielo y no salir más en el sector!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Sudai hasta por los poros que no teniai en el sector!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡El sol está más pesado que vaca en brazos en el sector!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Puro vapor saliendo de la tierra, weón en el sector!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ni el viento quiere soplar de lo caliente que está en el sector!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Toma jugo o agua helada al seco antes de que te dé el patatús en el sector!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Destápate una chela bien fría o métete bajo la manguera, weón en el sector!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Tan cayendo los jotes asaos, no digai que no te avisaron!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Hace más calor que en la raja 'e satanás, no digai que no te avisaron!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' destapar una sudorosa al tiro, no digai que no te avisaron!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Se derrite hasta el asfalto en Lo Herrera, no digai que no te avisaron!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Parece horno crematorio esta weá, no digai que no te avisaron!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡El sol pega más fuerte que padrastro curao, no digai que no te avisaron!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta más caluroso que calzón 'e bailarina, no digai que no te avisaron!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡A los perros les da calor y ladran a la sombra, no digai que no te avisaron!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Te sopeai entero con solo mirar pa' fuera, no digai que no te avisaron!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡El aire quema como sopa recién servida, no digai que no te avisaron!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Está pegando el sol como cobrador de gota a gota, no digai que no te avisaron!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Se cuecen los huevos en el capó del auto, no digai que no te avisaron!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Calor qliao insoportable en San Beka, no digai que no te avisaron!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' meterse a un estanque con hielo y no salir más, no digai que no te avisaron!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Sudai hasta por los poros que no teniai, no digai que no te avisaron!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡El sol está más pesado que vaca en brazos, no digai que no te avisaron!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Puro vapor saliendo de la tierra, weón, no digai que no te avisaron!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ni el viento quiere soplar de lo caliente que está, no digai que no te avisaron!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Toma jugo o agua helada al seco antes de que te dé el patatús, no digai que no te avisaron!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Destápate una chela bien fría o métete bajo la manguera, weón, no digai que no te avisaron!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Tan cayendo los jotes asaos, cuídate weón!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Hace más calor que en la raja 'e satanás, cuídate weón!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' destapar una sudorosa al tiro, cuídate weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Se derrite hasta el asfalto en Lo Herrera, cuídate weón!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Parece horno crematorio esta weá, cuídate weón!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡El sol pega más fuerte que padrastro curao, cuídate weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta más caluroso que calzón 'e bailarina, cuídate weón!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡A los perros les da calor y ladran a la sombra, cuídate weón!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Te sopeai entero con solo mirar pa' fuera, cuídate weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡El aire quema como sopa recién servida, cuídate weón!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Está pegando el sol como cobrador de gota a gota, cuídate weón!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Se cuecen los huevos en el capó del auto, cuídate weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Calor qliao insoportable en San Beka, cuídate weón!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' meterse a un estanque con hielo y no salir más, cuídate weón!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Sudai hasta por los poros que no teniai, cuídate weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡El sol está más pesado que vaca en brazos, cuídate weón!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Puro vapor saliendo de la tierra, weón, cuídate weón!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ni el viento quiere soplar de lo caliente que está, cuídate weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Toma jugo o agua helada al seco antes de que te dé el patatús, cuídate weón!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Destápate una chela bien fría o métete bajo la manguera, weón, cuídate weón!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Tan cayendo los jotes asaos, hoy día no perdona!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Hace más calor que en la raja 'e satanás, hoy día no perdona!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' destapar una sudorosa al tiro, hoy día no perdona!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Se derrite hasta el asfalto en Lo Herrera, hoy día no perdona!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Parece horno crematorio esta weá, hoy día no perdona!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡El sol pega más fuerte que padrastro curao, hoy día no perdona!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta más caluroso que calzón 'e bailarina, hoy día no perdona!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡A los perros les da calor y ladran a la sombra, hoy día no perdona!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Te sopeai entero con solo mirar pa' fuera, hoy día no perdona!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡El aire quema como sopa recién servida, hoy día no perdona!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Está pegando el sol como cobrador de gota a gota, hoy día no perdona!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Se cuecen los huevos en el capó del auto, hoy día no perdona!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Calor qliao insoportable en San Beka, hoy día no perdona!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' meterse a un estanque con hielo y no salir más, hoy día no perdona!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Sudai hasta por los poros que no teniai, hoy día no perdona!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡El sol está más pesado que vaca en brazos, hoy día no perdona!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Puro vapor saliendo de la tierra, weón, hoy día no perdona!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ni el viento quiere soplar de lo caliente que está, hoy día no perdona!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Toma jugo o agua helada al seco antes de que te dé el patatús, hoy día no perdona!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Destápate una chela bien fría o métete bajo la manguera, weón, hoy día no perdona!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Tan cayendo los jotes asaos a esta hora!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Hace más calor que en la raja 'e satanás a esta hora!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' destapar una sudorosa al tiro a esta hora!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Se derrite hasta el asfalto en Lo Herrera a esta hora!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Parece horno crematorio esta weá a esta hora!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡El sol pega más fuerte que padrastro curao a esta hora!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta más caluroso que calzón 'e bailarina a esta hora!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡A los perros les da calor y ladran a la sombra a esta hora!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Te sopeai entero con solo mirar pa' fuera a esta hora!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡El aire quema como sopa recién servida a esta hora!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Está pegando el sol como cobrador de gota a gota a esta hora!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Se cuecen los huevos en el capó del auto a esta hora!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Calor qliao insoportable en San Beka a esta hora!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' meterse a un estanque con hielo y no salir más a esta hora!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Sudai hasta por los poros que no teniai a esta hora!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡El sol está más pesado que vaca en brazos a esta hora!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Puro vapor saliendo de la tierra, weón a esta hora!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ni el viento quiere soplar de lo caliente que está a esta hora!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Toma jugo o agua helada al seco antes de que te dé el patatús a esta hora!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Destápate una chela bien fría o métete bajo la manguera, weón a esta hora!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Tan cayendo los jotes asaos, pa' que lo tengai claro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Hace más calor que en la raja 'e satanás, pa' que lo tengai claro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' destapar una sudorosa al tiro, pa' que lo tengai claro!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Se derrite hasta el asfalto en Lo Herrera, pa' que lo tengai claro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Parece horno crematorio esta weá, pa' que lo tengai claro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡El sol pega más fuerte que padrastro curao, pa' que lo tengai claro!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta más caluroso que calzón 'e bailarina, pa' que lo tengai claro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡A los perros les da calor y ladran a la sombra, pa' que lo tengai claro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Te sopeai entero con solo mirar pa' fuera, pa' que lo tengai claro!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡El aire quema como sopa recién servida, pa' que lo tengai claro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Está pegando el sol como cobrador de gota a gota, pa' que lo tengai claro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Se cuecen los huevos en el capó del auto, pa' que lo tengai claro!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Calor qliao insoportable en San Beka, pa' que lo tengai claro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' meterse a un estanque con hielo y no salir más, pa' que lo tengai claro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Sudai hasta por los poros que no teniai, pa' que lo tengai claro!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡El sol está más pesado que vaca en brazos, pa' que lo tengai claro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Puro vapor saliendo de la tierra, weón, pa' que lo tengai claro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ni el viento quiere soplar de lo caliente que está, pa' que lo tengai claro!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Toma jugo o agua helada al seco antes de que te dé el patatús, pa' que lo tengai claro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Destápate una chela bien fría o métete bajo la manguera, weón, pa' que lo tengai claro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Tan cayendo los jotes asaos en el campo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Hace más calor que en la raja 'e satanás en el campo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' destapar una sudorosa al tiro en el campo!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Se derrite hasta el asfalto en Lo Herrera en el campo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Parece horno crematorio esta weá en el campo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡El sol pega más fuerte que padrastro curao en el campo!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta más caluroso que calzón 'e bailarina en el campo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡A los perros les da calor y ladran a la sombra en el campo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Te sopeai entero con solo mirar pa' fuera en el campo!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡El aire quema como sopa recién servida en el campo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Está pegando el sol como cobrador de gota a gota en el campo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Se cuecen los huevos en el capó del auto en el campo!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Calor qliao insoportable en San Beka en el campo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' meterse a un estanque con hielo y no salir más en el campo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Sudai hasta por los poros que no teniai en el campo!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡El sol está más pesado que vaca en brazos en el campo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Puro vapor saliendo de la tierra, weón en el campo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ni el viento quiere soplar de lo caliente que está en el campo!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Toma jugo o agua helada al seco antes de que te dé el patatús en el campo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Destápate una chela bien fría o métete bajo la manguera, weón en el campo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}], "warm_heat": [{"p": "¡Hace calor de verdad, weón, no es tallita!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pegando el sol fuerte en Lo Herrera, busca sombra!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Hace más calor que en horno de panadería!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' destapar una sudorosa bien helada!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Se siente el sol pesado en el espinazo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' buscar sombra y no moverse ni un centímetro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Calor rico pa' la chela, pesado pa' la pega!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡A esta hora el sol ya está cobrando peaje!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta bueno pa' mote con huesillo y ventilador a fondo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Se pone denso el aire por el camino a Lo Herrera!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Te deja la polera pegá a la espalda en cinco minutos!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Calor de verano chileno que te hace transpirar la gota gorda!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' quedarse debajo del parrón con algo helao!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Pegando firme el sol, cuida la cabeza weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Está caluroso el día, nada de andar abrigao!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Toma agua o un jugo bien helado, que el sol está cobrando caro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Destápate una chela bien fría si ya terminaste la pega!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Hace calor de verdad, weón, no es tallita en Lo Herrera!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Hace más calor que en horno de panadería en Lo Herrera!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' destapar una sudorosa bien helada en Lo Herrera!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Se siente el sol pesado en el espinazo en Lo Herrera!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' buscar sombra y no moverse ni un centímetro en Lo Herrera!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Calor rico pa' la chela, pesado pa' la pega en Lo Herrera!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡A esta hora el sol ya está cobrando peaje en Lo Herrera!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta bueno pa' mote con huesillo y ventilador a fondo en Lo Herrera!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Te deja la polera pegá a la espalda en cinco minutos en Lo Herrera!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Calor de verano chileno que te hace transpirar la gota gorda en Lo Herrera!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' quedarse debajo del parrón con algo helao en Lo Herrera!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Pegando firme el sol, cuida la cabeza weón en Lo Herrera!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Está caluroso el día, nada de andar abrigao en Lo Herrera!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Toma agua o un jugo bien helado, que el sol está cobrando caro en Lo Herrera!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Destápate una chela bien fría si ya terminaste la pega en Lo Herrera!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Hace calor de verdad, weón, no es tallita acá en San Beka!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pegando el sol fuerte en Lo Herrera, busca sombra acá en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Hace más calor que en horno de panadería acá en San Beka!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' destapar una sudorosa bien helada acá en San Beka!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Se siente el sol pesado en el espinazo acá en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' buscar sombra y no moverse ni un centímetro acá en San Beka!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Calor rico pa' la chela, pesado pa' la pega acá en San Beka!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡A esta hora el sol ya está cobrando peaje acá en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta bueno pa' mote con huesillo y ventilador a fondo acá en San Beka!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Se pone denso el aire por el camino a Lo Herrera acá en San Beka!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Te deja la polera pegá a la espalda en cinco minutos acá en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Calor de verano chileno que te hace transpirar la gota gorda acá en San Beka!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' quedarse debajo del parrón con algo helao acá en San Beka!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Pegando firme el sol, cuida la cabeza weón acá en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Está caluroso el día, nada de andar abrigao acá en San Beka!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Toma agua o un jugo bien helado, que el sol está cobrando caro acá en San Beka!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Destápate una chela bien fría si ya terminaste la pega acá en San Beka!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Hace calor de verdad, weón, no es tallita en el sector!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pegando el sol fuerte en Lo Herrera, busca sombra en el sector!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Hace más calor que en horno de panadería en el sector!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' destapar una sudorosa bien helada en el sector!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Se siente el sol pesado en el espinazo en el sector!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' buscar sombra y no moverse ni un centímetro en el sector!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Calor rico pa' la chela, pesado pa' la pega en el sector!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡A esta hora el sol ya está cobrando peaje en el sector!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta bueno pa' mote con huesillo y ventilador a fondo en el sector!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Se pone denso el aire por el camino a Lo Herrera en el sector!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Te deja la polera pegá a la espalda en cinco minutos en el sector!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Calor de verano chileno que te hace transpirar la gota gorda en el sector!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' quedarse debajo del parrón con algo helao en el sector!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Pegando firme el sol, cuida la cabeza weón en el sector!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Está caluroso el día, nada de andar abrigao en el sector!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Toma agua o un jugo bien helado, que el sol está cobrando caro en el sector!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Destápate una chela bien fría si ya terminaste la pega en el sector!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Hace calor de verdad, weón, no es tallita, no digai que no te avisaron!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pegando el sol fuerte en Lo Herrera, busca sombra, no digai que no te avisaron!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Hace más calor que en horno de panadería, no digai que no te avisaron!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' destapar una sudorosa bien helada, no digai que no te avisaron!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Se siente el sol pesado en el espinazo, no digai que no te avisaron!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' buscar sombra y no moverse ni un centímetro, no digai que no te avisaron!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Calor rico pa' la chela, pesado pa' la pega, no digai que no te avisaron!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡A esta hora el sol ya está cobrando peaje, no digai que no te avisaron!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta bueno pa' mote con huesillo y ventilador a fondo, no digai que no te avisaron!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Se pone denso el aire por el camino a Lo Herrera, no digai que no te avisaron!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Te deja la polera pegá a la espalda en cinco minutos, no digai que no te avisaron!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Calor de verano chileno que te hace transpirar la gota gorda, no digai que no te avisaron!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' quedarse debajo del parrón con algo helao, no digai que no te avisaron!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Pegando firme el sol, cuida la cabeza weón, no digai que no te avisaron!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Está caluroso el día, nada de andar abrigao, no digai que no te avisaron!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Toma agua o un jugo bien helado, que el sol está cobrando caro, no digai que no te avisaron!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Destápate una chela bien fría si ya terminaste la pega, no digai que no te avisaron!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Hace calor de verdad, weón, no es tallita, cuídate weón!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pegando el sol fuerte en Lo Herrera, busca sombra, cuídate weón!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Hace más calor que en horno de panadería, cuídate weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' destapar una sudorosa bien helada, cuídate weón!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Se siente el sol pesado en el espinazo, cuídate weón!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' buscar sombra y no moverse ni un centímetro, cuídate weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Calor rico pa' la chela, pesado pa' la pega, cuídate weón!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡A esta hora el sol ya está cobrando peaje, cuídate weón!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta bueno pa' mote con huesillo y ventilador a fondo, cuídate weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Se pone denso el aire por el camino a Lo Herrera, cuídate weón!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Te deja la polera pegá a la espalda en cinco minutos, cuídate weón!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Calor de verano chileno que te hace transpirar la gota gorda, cuídate weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' quedarse debajo del parrón con algo helao, cuídate weón!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Pegando firme el sol, cuida la cabeza weón, cuídate weón!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Está caluroso el día, nada de andar abrigao, cuídate weón!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Toma agua o un jugo bien helado, que el sol está cobrando caro, cuídate weón!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Destápate una chela bien fría si ya terminaste la pega, cuídate weón!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Hace calor de verdad, weón, no es tallita, hoy día no perdona!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pegando el sol fuerte en Lo Herrera, busca sombra, hoy día no perdona!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Hace más calor que en horno de panadería, hoy día no perdona!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' destapar una sudorosa bien helada, hoy día no perdona!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Se siente el sol pesado en el espinazo, hoy día no perdona!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' buscar sombra y no moverse ni un centímetro, hoy día no perdona!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Calor rico pa' la chela, pesado pa' la pega, hoy día no perdona!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡A esta hora el sol ya está cobrando peaje, hoy día no perdona!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta bueno pa' mote con huesillo y ventilador a fondo, hoy día no perdona!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Se pone denso el aire por el camino a Lo Herrera, hoy día no perdona!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Te deja la polera pegá a la espalda en cinco minutos, hoy día no perdona!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Calor de verano chileno que te hace transpirar la gota gorda, hoy día no perdona!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' quedarse debajo del parrón con algo helao, hoy día no perdona!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Pegando firme el sol, cuida la cabeza weón, hoy día no perdona!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Está caluroso el día, nada de andar abrigao, hoy día no perdona!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Toma agua o un jugo bien helado, que el sol está cobrando caro, hoy día no perdona!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Destápate una chela bien fría si ya terminaste la pega, hoy día no perdona!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Hace calor de verdad, weón, no es tallita a esta hora!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pegando el sol fuerte en Lo Herrera, busca sombra a esta hora!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Hace más calor que en horno de panadería a esta hora!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' destapar una sudorosa bien helada a esta hora!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Se siente el sol pesado en el espinazo a esta hora!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' buscar sombra y no moverse ni un centímetro a esta hora!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Calor rico pa' la chela, pesado pa' la pega a esta hora!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡A esta hora el sol ya está cobrando peaje a esta hora!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta bueno pa' mote con huesillo y ventilador a fondo a esta hora!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Se pone denso el aire por el camino a Lo Herrera a esta hora!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Te deja la polera pegá a la espalda en cinco minutos a esta hora!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Calor de verano chileno que te hace transpirar la gota gorda a esta hora!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' quedarse debajo del parrón con algo helao a esta hora!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Pegando firme el sol, cuida la cabeza weón a esta hora!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Está caluroso el día, nada de andar abrigao a esta hora!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Toma agua o un jugo bien helado, que el sol está cobrando caro a esta hora!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Destápate una chela bien fría si ya terminaste la pega a esta hora!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Hace calor de verdad, weón, no es tallita, pa' que lo tengai claro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pegando el sol fuerte en Lo Herrera, busca sombra, pa' que lo tengai claro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Hace más calor que en horno de panadería, pa' que lo tengai claro!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' destapar una sudorosa bien helada, pa' que lo tengai claro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Se siente el sol pesado en el espinazo, pa' que lo tengai claro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' buscar sombra y no moverse ni un centímetro, pa' que lo tengai claro!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Calor rico pa' la chela, pesado pa' la pega, pa' que lo tengai claro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡A esta hora el sol ya está cobrando peaje, pa' que lo tengai claro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta bueno pa' mote con huesillo y ventilador a fondo, pa' que lo tengai claro!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Se pone denso el aire por el camino a Lo Herrera, pa' que lo tengai claro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Te deja la polera pegá a la espalda en cinco minutos, pa' que lo tengai claro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Calor de verano chileno que te hace transpirar la gota gorda, pa' que lo tengai claro!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pa' quedarse debajo del parrón con algo helao, pa' que lo tengai claro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Pegando firme el sol, cuida la cabeza weón, pa' que lo tengai claro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Está caluroso el día, nada de andar abrigao, pa' que lo tengai claro!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Toma agua o un jugo bien helado, que el sol está cobrando caro, pa' que lo tengai claro!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Destápate una chela bien fría si ya terminaste la pega, pa' que lo tengai claro!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Hace calor de verdad, weón, no es tallita en el campo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Ta pegando el sol fuerte en Lo Herrera, busca sombra en el campo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Hace más calor que en horno de panadería en el campo!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' destapar una sudorosa bien helada en el campo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Se siente el sol pesado en el espinazo en el campo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta pa' buscar sombra y no moverse ni un centímetro en el campo!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Calor rico pa' la chela, pesado pa' la pega en el campo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡A esta hora el sol ya está cobrando peaje en el campo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Ta bueno pa' mote con huesillo y ventilador a fondo en el campo!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Se pone denso el aire por el camino a Lo Herrera en el campo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Te deja la polera pegá a la espalda en cinco minutos en el campo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Calor de verano chileno que te hace transpirar la gota gorda en el campo!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Ta pa' quedarse debajo del parrón con algo helao en el campo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Pegando firme el sol, cuida la cabeza weón en el campo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}, {"p": "¡Está caluroso el día, nada de andar abrigao en el campo!", "t": "Toma agua o jugo helado, busca sombra y no te expongas tanto al sol directo."}, {"p": "¡Toma agua o un jugo bien helado, que el sol está cobrando caro en el campo!", "t": "Ten algo bien helado a mano y ventila bien la pieza o el taller."}, {"p": "¡Destápate una chela bien fría si ya terminaste la pega en el campo!", "t": "El sol está pegando fuerte: hidratación, sombra y cuidado con el golpe de calor."}], "mild": [{"p": "Ta impeque el día, ni frío ni calor", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima filete, nada que reclamarle al cielo", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta bien piola el día pa' moverse tranqui", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día regalao en San Bernardo, aprovéchalo", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ni frío ni calor, ta justo en el punto", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima de lujo pa' estar afuera sin sufrir", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta agradable el ambiente, se pasa chancho", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día bien parejito, ideal pa' hacer vida de barrio", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "No molesta ni el sol ni la brisa, ta de pelos", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima piola pa' andar sin andar cagao de frío ni sudando", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día ideal pa' tomar agüita o un juguito piola y disfrutar el patio", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta impeque el día, ni frío ni calor en Lo Herrera", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima filete, nada que reclamarle al cielo en Lo Herrera", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta bien piola el día pa' moverse tranqui en Lo Herrera", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día regalao en San Bernardo, aprovéchalo en Lo Herrera", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ni frío ni calor, ta justo en el punto en Lo Herrera", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima de lujo pa' estar afuera sin sufrir en Lo Herrera", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta agradable el ambiente, se pasa chancho en Lo Herrera", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día bien parejito, ideal pa' hacer vida de barrio en Lo Herrera", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "No molesta ni el sol ni la brisa, ta de pelos en Lo Herrera", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima piola pa' andar sin andar cagao de frío ni sudando en Lo Herrera", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día ideal pa' tomar agüita o un juguito piola y disfrutar el patio en Lo Herrera", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta impeque el día, ni frío ni calor acá en San Beka", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima filete, nada que reclamarle al cielo acá en San Beka", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta bien piola el día pa' moverse tranqui acá en San Beka", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día regalao en San Bernardo, aprovéchalo acá en San Beka", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ni frío ni calor, ta justo en el punto acá en San Beka", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima de lujo pa' estar afuera sin sufrir acá en San Beka", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta agradable el ambiente, se pasa chancho acá en San Beka", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día bien parejito, ideal pa' hacer vida de barrio acá en San Beka", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "No molesta ni el sol ni la brisa, ta de pelos acá en San Beka", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima piola pa' andar sin andar cagao de frío ni sudando acá en San Beka", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día ideal pa' tomar agüita o un juguito piola y disfrutar el patio acá en San Beka", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta impeque el día, ni frío ni calor en el sector", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima filete, nada que reclamarle al cielo en el sector", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta bien piola el día pa' moverse tranqui en el sector", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día regalao en San Bernardo, aprovéchalo en el sector", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ni frío ni calor, ta justo en el punto en el sector", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima de lujo pa' estar afuera sin sufrir en el sector", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta agradable el ambiente, se pasa chancho en el sector", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día bien parejito, ideal pa' hacer vida de barrio en el sector", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "No molesta ni el sol ni la brisa, ta de pelos en el sector", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima piola pa' andar sin andar cagao de frío ni sudando en el sector", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día ideal pa' tomar agüita o un juguito piola y disfrutar el patio en el sector", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta impeque el día, ni frío ni calor, no digai que no te avisaron", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima filete, nada que reclamarle al cielo, no digai que no te avisaron", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta bien piola el día pa' moverse tranqui, no digai que no te avisaron", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día regalao en San Bernardo, aprovéchalo, no digai que no te avisaron", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ni frío ni calor, ta justo en el punto, no digai que no te avisaron", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima de lujo pa' estar afuera sin sufrir, no digai que no te avisaron", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta agradable el ambiente, se pasa chancho, no digai que no te avisaron", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día bien parejito, ideal pa' hacer vida de barrio, no digai que no te avisaron", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "No molesta ni el sol ni la brisa, ta de pelos, no digai que no te avisaron", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima piola pa' andar sin andar cagao de frío ni sudando, no digai que no te avisaron", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día ideal pa' tomar agüita o un juguito piola y disfrutar el patio, no digai que no te avisaron", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta impeque el día, ni frío ni calor, cuídate weón", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima filete, nada que reclamarle al cielo, cuídate weón", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta bien piola el día pa' moverse tranqui, cuídate weón", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día regalao en San Bernardo, aprovéchalo, cuídate weón", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ni frío ni calor, ta justo en el punto, cuídate weón", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima de lujo pa' estar afuera sin sufrir, cuídate weón", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta agradable el ambiente, se pasa chancho, cuídate weón", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día bien parejito, ideal pa' hacer vida de barrio, cuídate weón", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "No molesta ni el sol ni la brisa, ta de pelos, cuídate weón", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima piola pa' andar sin andar cagao de frío ni sudando, cuídate weón", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día ideal pa' tomar agüita o un juguito piola y disfrutar el patio, cuídate weón", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta impeque el día, ni frío ni calor, hoy día no perdona", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima filete, nada que reclamarle al cielo, hoy día no perdona", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta bien piola el día pa' moverse tranqui, hoy día no perdona", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día regalao en San Bernardo, aprovéchalo, hoy día no perdona", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ni frío ni calor, ta justo en el punto, hoy día no perdona", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima de lujo pa' estar afuera sin sufrir, hoy día no perdona", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta agradable el ambiente, se pasa chancho, hoy día no perdona", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día bien parejito, ideal pa' hacer vida de barrio, hoy día no perdona", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "No molesta ni el sol ni la brisa, ta de pelos, hoy día no perdona", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima piola pa' andar sin andar cagao de frío ni sudando, hoy día no perdona", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día ideal pa' tomar agüita o un juguito piola y disfrutar el patio, hoy día no perdona", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta impeque el día, ni frío ni calor a esta hora", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima filete, nada que reclamarle al cielo a esta hora", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta bien piola el día pa' moverse tranqui a esta hora", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día regalao en San Bernardo, aprovéchalo a esta hora", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ni frío ni calor, ta justo en el punto a esta hora", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima de lujo pa' estar afuera sin sufrir a esta hora", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta agradable el ambiente, se pasa chancho a esta hora", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día bien parejito, ideal pa' hacer vida de barrio a esta hora", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "No molesta ni el sol ni la brisa, ta de pelos a esta hora", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima piola pa' andar sin andar cagao de frío ni sudando a esta hora", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día ideal pa' tomar agüita o un juguito piola y disfrutar el patio a esta hora", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta impeque el día, ni frío ni calor, pa' que lo tengai claro", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima filete, nada que reclamarle al cielo, pa' que lo tengai claro", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta bien piola el día pa' moverse tranqui, pa' que lo tengai claro", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día regalao en San Bernardo, aprovéchalo, pa' que lo tengai claro", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ni frío ni calor, ta justo en el punto, pa' que lo tengai claro", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima de lujo pa' estar afuera sin sufrir, pa' que lo tengai claro", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Ta agradable el ambiente, se pasa chancho, pa' que lo tengai claro", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día bien parejito, ideal pa' hacer vida de barrio, pa' que lo tengai claro", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "No molesta ni el sol ni la brisa, ta de pelos, pa' que lo tengai claro", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Clima piola pa' andar sin andar cagao de frío ni sudando, pa' que lo tengai claro", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día ideal pa' tomar agüita o un juguito piola y disfrutar el patio, pa' que lo tengai claro", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta impeque el día, ni frío ni calor en el campo", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima filete, nada que reclamarle al cielo en el campo", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta bien piola el día pa' moverse tranqui en el campo", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día regalao en San Bernardo, aprovéchalo en el campo", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ni frío ni calor, ta justo en el punto en el campo", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima de lujo pa' estar afuera sin sufrir en el campo", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Ta agradable el ambiente, se pasa chancho en el campo", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Día bien parejito, ideal pa' hacer vida de barrio en el campo", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "No molesta ni el sol ni la brisa, ta de pelos en el campo", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}, {"p": "Clima piola pa' andar sin andar cagao de frío ni sudando en el campo", "t": "Día cómodo pa' hacer trámites, tomar agua o descansar sin calor extremo."}, {"p": "Día ideal pa' tomar agüita o un juguito piola y disfrutar el patio en el campo", "t": "Aprovecha el clima parejito antes que cambie en la tarde."}], "cool": [{"p": "Ta fresquito el ambiente, anda con polerón", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Corre una brisa piola, no te confíes", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta refrescando sabroso por el sector", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el cambio de hora en el cuerpo, saca polerón", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Fresquito rico, pero a la sombra se nota más", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Viene bajando la temperatura, ten un abrigo a mano", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta suavecito el aire, no está pa' andar a pata pelá", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Brisa fresca en Lo Herrera, anda preparado", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Cambia el jugo helado por algo tibio o ten el polerón a mano", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta fresquito el ambiente, anda con polerón en Lo Herrera", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Corre una brisa piola, no te confíes en Lo Herrera", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta refrescando sabroso por el sector en Lo Herrera", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Se siente el cambio de hora en el cuerpo, saca polerón en Lo Herrera", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Fresquito rico, pero a la sombra se nota más en Lo Herrera", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Viene bajando la temperatura, ten un abrigo a mano en Lo Herrera", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta suavecito el aire, no está pa' andar a pata pelá en Lo Herrera", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Cambia el jugo helado por algo tibio o ten el polerón a mano en Lo Herrera", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta fresquito el ambiente, anda con polerón acá en San Beka", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Corre una brisa piola, no te confíes acá en San Beka", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta refrescando sabroso por el sector acá en San Beka", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el cambio de hora en el cuerpo, saca polerón acá en San Beka", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Fresquito rico, pero a la sombra se nota más acá en San Beka", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Viene bajando la temperatura, ten un abrigo a mano acá en San Beka", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta suavecito el aire, no está pa' andar a pata pelá acá en San Beka", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Brisa fresca en Lo Herrera, anda preparado acá en San Beka", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Cambia el jugo helado por algo tibio o ten el polerón a mano acá en San Beka", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta fresquito el ambiente, anda con polerón en el sector", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Corre una brisa piola, no te confíes en el sector", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta refrescando sabroso por el sector en el sector", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Se siente el cambio de hora en el cuerpo, saca polerón en el sector", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Fresquito rico, pero a la sombra se nota más en el sector", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Viene bajando la temperatura, ten un abrigo a mano en el sector", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta suavecito el aire, no está pa' andar a pata pelá en el sector", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Brisa fresca en Lo Herrera, anda preparado en el sector", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Cambia el jugo helado por algo tibio o ten el polerón a mano en el sector", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta fresquito el ambiente, anda con polerón, no digai que no te avisaron", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Corre una brisa piola, no te confíes, no digai que no te avisaron", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta refrescando sabroso por el sector, no digai que no te avisaron", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el cambio de hora en el cuerpo, saca polerón, no digai que no te avisaron", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Fresquito rico, pero a la sombra se nota más, no digai que no te avisaron", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Viene bajando la temperatura, ten un abrigo a mano, no digai que no te avisaron", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta suavecito el aire, no está pa' andar a pata pelá, no digai que no te avisaron", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Brisa fresca en Lo Herrera, anda preparado, no digai que no te avisaron", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Cambia el jugo helado por algo tibio o ten el polerón a mano, no digai que no te avisaron", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta fresquito el ambiente, anda con polerón, cuídate weón", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Corre una brisa piola, no te confíes, cuídate weón", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta refrescando sabroso por el sector, cuídate weón", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Se siente el cambio de hora en el cuerpo, saca polerón, cuídate weón", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Fresquito rico, pero a la sombra se nota más, cuídate weón", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Viene bajando la temperatura, ten un abrigo a mano, cuídate weón", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta suavecito el aire, no está pa' andar a pata pelá, cuídate weón", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Brisa fresca en Lo Herrera, anda preparado, cuídate weón", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Cambia el jugo helado por algo tibio o ten el polerón a mano, cuídate weón", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta fresquito el ambiente, anda con polerón, hoy día no perdona", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Corre una brisa piola, no te confíes, hoy día no perdona", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta refrescando sabroso por el sector, hoy día no perdona", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el cambio de hora en el cuerpo, saca polerón, hoy día no perdona", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Fresquito rico, pero a la sombra se nota más, hoy día no perdona", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Viene bajando la temperatura, ten un abrigo a mano, hoy día no perdona", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta suavecito el aire, no está pa' andar a pata pelá, hoy día no perdona", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Brisa fresca en Lo Herrera, anda preparado, hoy día no perdona", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Cambia el jugo helado por algo tibio o ten el polerón a mano, hoy día no perdona", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta fresquito el ambiente, anda con polerón a esta hora", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Corre una brisa piola, no te confíes a esta hora", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta refrescando sabroso por el sector a esta hora", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Se siente el cambio de hora en el cuerpo, saca polerón a esta hora", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Fresquito rico, pero a la sombra se nota más a esta hora", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Viene bajando la temperatura, ten un abrigo a mano a esta hora", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta suavecito el aire, no está pa' andar a pata pelá a esta hora", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Brisa fresca en Lo Herrera, anda preparado a esta hora", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Cambia el jugo helado por algo tibio o ten el polerón a mano a esta hora", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta fresquito el ambiente, anda con polerón, pa' que lo tengai claro", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Corre una brisa piola, no te confíes, pa' que lo tengai claro", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta refrescando sabroso por el sector, pa' que lo tengai claro", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el cambio de hora en el cuerpo, saca polerón, pa' que lo tengai claro", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Fresquito rico, pero a la sombra se nota más, pa' que lo tengai claro", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Viene bajando la temperatura, ten un abrigo a mano, pa' que lo tengai claro", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta suavecito el aire, no está pa' andar a pata pelá, pa' que lo tengai claro", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Brisa fresca en Lo Herrera, anda preparado, pa' que lo tengai claro", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Cambia el jugo helado por algo tibio o ten el polerón a mano, pa' que lo tengai claro", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta fresquito el ambiente, anda con polerón en el campo", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Corre una brisa piola, no te confíes en el campo", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta refrescando sabroso por el sector en el campo", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Se siente el cambio de hora en el cuerpo, saca polerón en el campo", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Fresquito rico, pero a la sombra se nota más en el campo", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Viene bajando la temperatura, ten un abrigo a mano en el campo", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta suavecito el aire, no está pa' andar a pata pelá en el campo", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Brisa fresca en Lo Herrera, anda preparado en el campo", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Cambia el jugo helado por algo tibio o ten el polerón a mano en el campo", "t": "Un café o tecito caliente se agradece caleta con este frío."}], "cold": [{"p": "Ta helao Juan, saca la parca", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el frío del campo en Lo Herrera", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helando piola, abrígate bien el cuello", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Frío qliao que se cuela por todos lados", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ya no es pa' andar con chalas, saca las zapatillas y parka", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Heladito el ambiente, el mate o el café piden pista", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Frío de aquellos en San Beka, cuida los pulmones", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Deja la chela pa' otro rato y hazte algo calientito", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helao Juan, saca la parca en Lo Herrera", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Ta helando piola, abrígate bien el cuello en Lo Herrera", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Frío qliao que se cuela por todos lados en Lo Herrera", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ya no es pa' andar con chalas, saca las zapatillas y parka en Lo Herrera", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Heladito el ambiente, el mate o el café piden pista en Lo Herrera", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Frío de aquellos en San Beka, cuida los pulmones en Lo Herrera", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Deja la chela pa' otro rato y hazte algo calientito en Lo Herrera", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helao Juan, saca la parca acá en San Beka", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el frío del campo en Lo Herrera acá en San Beka", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helando piola, abrígate bien el cuello acá en San Beka", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Frío qliao que se cuela por todos lados acá en San Beka", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ya no es pa' andar con chalas, saca las zapatillas y parka acá en San Beka", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Heladito el ambiente, el mate o el café piden pista acá en San Beka", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Deja la chela pa' otro rato y hazte algo calientito acá en San Beka", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helao Juan, saca la parca en el sector", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el frío del campo en Lo Herrera en el sector", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helando piola, abrígate bien el cuello en el sector", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Frío qliao que se cuela por todos lados en el sector", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ya no es pa' andar con chalas, saca las zapatillas y parka en el sector", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Heladito el ambiente, el mate o el café piden pista en el sector", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Frío de aquellos en San Beka, cuida los pulmones en el sector", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Deja la chela pa' otro rato y hazte algo calientito en el sector", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helao Juan, saca la parca, no digai que no te avisaron", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el frío del campo en Lo Herrera, no digai que no te avisaron", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helando piola, abrígate bien el cuello, no digai que no te avisaron", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Frío qliao que se cuela por todos lados, no digai que no te avisaron", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ya no es pa' andar con chalas, saca las zapatillas y parka, no digai que no te avisaron", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Heladito el ambiente, el mate o el café piden pista, no digai que no te avisaron", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Frío de aquellos en San Beka, cuida los pulmones, no digai que no te avisaron", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Deja la chela pa' otro rato y hazte algo calientito, no digai que no te avisaron", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helao Juan, saca la parca, cuídate weón", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el frío del campo en Lo Herrera, cuídate weón", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helando piola, abrígate bien el cuello, cuídate weón", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Frío qliao que se cuela por todos lados, cuídate weón", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ya no es pa' andar con chalas, saca las zapatillas y parka, cuídate weón", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Heladito el ambiente, el mate o el café piden pista, cuídate weón", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Frío de aquellos en San Beka, cuida los pulmones, cuídate weón", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Deja la chela pa' otro rato y hazte algo calientito, cuídate weón", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helao Juan, saca la parca, hoy día no perdona", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el frío del campo en Lo Herrera, hoy día no perdona", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helando piola, abrígate bien el cuello, hoy día no perdona", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Frío qliao que se cuela por todos lados, hoy día no perdona", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ya no es pa' andar con chalas, saca las zapatillas y parka, hoy día no perdona", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Heladito el ambiente, el mate o el café piden pista, hoy día no perdona", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Frío de aquellos en San Beka, cuida los pulmones, hoy día no perdona", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Deja la chela pa' otro rato y hazte algo calientito, hoy día no perdona", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helao Juan, saca la parca a esta hora", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el frío del campo en Lo Herrera a esta hora", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helando piola, abrígate bien el cuello a esta hora", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Frío qliao que se cuela por todos lados a esta hora", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ya no es pa' andar con chalas, saca las zapatillas y parka a esta hora", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Heladito el ambiente, el mate o el café piden pista a esta hora", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Frío de aquellos en San Beka, cuida los pulmones a esta hora", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Deja la chela pa' otro rato y hazte algo calientito a esta hora", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helao Juan, saca la parca, pa' que lo tengai claro", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el frío del campo en Lo Herrera, pa' que lo tengai claro", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helando piola, abrígate bien el cuello, pa' que lo tengai claro", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Frío qliao que se cuela por todos lados, pa' que lo tengai claro", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ya no es pa' andar con chalas, saca las zapatillas y parka, pa' que lo tengai claro", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Heladito el ambiente, el mate o el café piden pista, pa' que lo tengai claro", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Frío de aquellos en San Beka, cuida los pulmones, pa' que lo tengai claro", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Deja la chela pa' otro rato y hazte algo calientito, pa' que lo tengai claro", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helao Juan, saca la parca en el campo", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Se siente el frío del campo en Lo Herrera en el campo", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ta helando piola, abrígate bien el cuello en el campo", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Frío qliao que se cuela por todos lados en el campo", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Ya no es pa' andar con chalas, saca las zapatillas y parka en el campo", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Heladito el ambiente, el mate o el café piden pista en el campo", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "Frío de aquellos en San Beka, cuida los pulmones en el campo", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "Deja la chela pa' otro rato y hazte algo calientito en el campo", "t": "Un café o tecito caliente se agradece caleta con este frío."}], "very_cold": [{"p": "¡Ta más helao que canilla de gaviota!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que peo de pingüino!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío de la conchetumare en el valle!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Se te congelan hasta las ideas, weón!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío qliao que te deja los dedos tiesos!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta helao como poto de vaca en el sur!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Saca la estufa y cierra bien las ventanas!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ni ganas de destapar algo helao, puro café o té hirviendo!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que canilla de gaviota en Lo Herrera!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que peo de pingüino en Lo Herrera!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío de la conchetumare en el valle en Lo Herrera!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Se te congelan hasta las ideas, weón en Lo Herrera!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío qliao que te deja los dedos tiesos en Lo Herrera!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta helao como poto de vaca en el sur en Lo Herrera!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Saca la estufa y cierra bien las ventanas en Lo Herrera!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ni ganas de destapar algo helao, puro café o té hirviendo en Lo Herrera!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que canilla de gaviota acá en San Beka!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que peo de pingüino acá en San Beka!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío de la conchetumare en el valle acá en San Beka!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Se te congelan hasta las ideas, weón acá en San Beka!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío qliao que te deja los dedos tiesos acá en San Beka!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta helao como poto de vaca en el sur acá en San Beka!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Saca la estufa y cierra bien las ventanas acá en San Beka!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ni ganas de destapar algo helao, puro café o té hirviendo acá en San Beka!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que canilla de gaviota en el sector!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que peo de pingüino en el sector!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío de la conchetumare en el valle en el sector!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Se te congelan hasta las ideas, weón en el sector!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío qliao que te deja los dedos tiesos en el sector!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta helao como poto de vaca en el sur en el sector!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Saca la estufa y cierra bien las ventanas en el sector!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ni ganas de destapar algo helao, puro café o té hirviendo en el sector!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que canilla de gaviota, no digai que no te avisaron!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que peo de pingüino, no digai que no te avisaron!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío de la conchetumare en el valle, no digai que no te avisaron!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Se te congelan hasta las ideas, weón, no digai que no te avisaron!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío qliao que te deja los dedos tiesos, no digai que no te avisaron!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta helao como poto de vaca en el sur, no digai que no te avisaron!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Saca la estufa y cierra bien las ventanas, no digai que no te avisaron!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ni ganas de destapar algo helao, puro café o té hirviendo, no digai que no te avisaron!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que canilla de gaviota, cuídate weón!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que peo de pingüino, cuídate weón!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío de la conchetumare en el valle, cuídate weón!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Se te congelan hasta las ideas, weón, cuídate weón!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío qliao que te deja los dedos tiesos, cuídate weón!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta helao como poto de vaca en el sur, cuídate weón!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Saca la estufa y cierra bien las ventanas, cuídate weón!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ni ganas de destapar algo helao, puro café o té hirviendo, cuídate weón!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que canilla de gaviota, hoy día no perdona!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que peo de pingüino, hoy día no perdona!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío de la conchetumare en el valle, hoy día no perdona!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Se te congelan hasta las ideas, weón, hoy día no perdona!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío qliao que te deja los dedos tiesos, hoy día no perdona!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta helao como poto de vaca en el sur, hoy día no perdona!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Saca la estufa y cierra bien las ventanas, hoy día no perdona!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ni ganas de destapar algo helao, puro café o té hirviendo, hoy día no perdona!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que canilla de gaviota a esta hora!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que peo de pingüino a esta hora!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío de la conchetumare en el valle a esta hora!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Se te congelan hasta las ideas, weón a esta hora!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío qliao que te deja los dedos tiesos a esta hora!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta helao como poto de vaca en el sur a esta hora!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Saca la estufa y cierra bien las ventanas a esta hora!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ni ganas de destapar algo helao, puro café o té hirviendo a esta hora!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que canilla de gaviota, pa' que lo tengai claro!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que peo de pingüino, pa' que lo tengai claro!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío de la conchetumare en el valle, pa' que lo tengai claro!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Se te congelan hasta las ideas, weón, pa' que lo tengai claro!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío qliao que te deja los dedos tiesos, pa' que lo tengai claro!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta helao como poto de vaca en el sur, pa' que lo tengai claro!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Saca la estufa y cierra bien las ventanas, pa' que lo tengai claro!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ni ganas de destapar algo helao, puro café o té hirviendo, pa' que lo tengai claro!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que canilla de gaviota en el campo!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que peo de pingüino en el campo!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío de la conchetumare en el valle en el campo!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Se te congelan hasta las ideas, weón en el campo!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío qliao que te deja los dedos tiesos en el campo!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta helao como poto de vaca en el sur en el campo!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Saca la estufa y cierra bien las ventanas en el campo!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ni ganas de destapar algo helao, puro café o té hirviendo en el campo!", "t": "Un café o tecito caliente se agradece caleta con este frío."}], "freezing": [{"p": "¡Ta más helao que mamón con Alka!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Más helao que candao 'e fundo!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que abrazo de suegra en invierno!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Helada brígida, hasta los perros tiritan!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío polar qliao, ni el humo quiere subir!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Te congela hasta los pensamientos más calientes!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Cierra todo, tápate hasta las orejas y toma algo caliente!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que mamón con Alka en Lo Herrera!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Más helao que candao 'e fundo en Lo Herrera!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que abrazo de suegra en invierno en Lo Herrera!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Helada brígida, hasta los perros tiritan en Lo Herrera!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Frío polar qliao, ni el humo quiere subir en Lo Herrera!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Te congela hasta los pensamientos más calientes en Lo Herrera!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Cierra todo, tápate hasta las orejas y toma algo caliente en Lo Herrera!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que mamón con Alka acá en San Beka!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Más helao que candao 'e fundo acá en San Beka!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que abrazo de suegra en invierno acá en San Beka!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Helada brígida, hasta los perros tiritan acá en San Beka!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío polar qliao, ni el humo quiere subir acá en San Beka!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Te congela hasta los pensamientos más calientes acá en San Beka!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Cierra todo, tápate hasta las orejas y toma algo caliente acá en San Beka!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que mamón con Alka en el sector!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Más helao que candao 'e fundo en el sector!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que abrazo de suegra en invierno en el sector!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Helada brígida, hasta los perros tiritan en el sector!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Frío polar qliao, ni el humo quiere subir en el sector!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Te congela hasta los pensamientos más calientes en el sector!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Cierra todo, tápate hasta las orejas y toma algo caliente en el sector!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que mamón con Alka, no digai que no te avisaron!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Más helao que candao 'e fundo, no digai que no te avisaron!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que abrazo de suegra en invierno, no digai que no te avisaron!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Helada brígida, hasta los perros tiritan, no digai que no te avisaron!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío polar qliao, ni el humo quiere subir, no digai que no te avisaron!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Te congela hasta los pensamientos más calientes, no digai que no te avisaron!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Cierra todo, tápate hasta las orejas y toma algo caliente, no digai que no te avisaron!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que mamón con Alka, cuídate weón!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Más helao que candao 'e fundo, cuídate weón!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que abrazo de suegra en invierno, cuídate weón!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Helada brígida, hasta los perros tiritan, cuídate weón!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Frío polar qliao, ni el humo quiere subir, cuídate weón!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Te congela hasta los pensamientos más calientes, cuídate weón!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Cierra todo, tápate hasta las orejas y toma algo caliente, cuídate weón!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que mamón con Alka, hoy día no perdona!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Más helao que candao 'e fundo, hoy día no perdona!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que abrazo de suegra en invierno, hoy día no perdona!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Helada brígida, hasta los perros tiritan, hoy día no perdona!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío polar qliao, ni el humo quiere subir, hoy día no perdona!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Te congela hasta los pensamientos más calientes, hoy día no perdona!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Cierra todo, tápate hasta las orejas y toma algo caliente, hoy día no perdona!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que mamón con Alka a esta hora!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Más helao que candao 'e fundo a esta hora!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que abrazo de suegra en invierno a esta hora!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Helada brígida, hasta los perros tiritan a esta hora!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Frío polar qliao, ni el humo quiere subir a esta hora!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Te congela hasta los pensamientos más calientes a esta hora!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Cierra todo, tápate hasta las orejas y toma algo caliente a esta hora!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que mamón con Alka, pa' que lo tengai claro!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Más helao que candao 'e fundo, pa' que lo tengai claro!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Ta más helao que abrazo de suegra en invierno, pa' que lo tengai claro!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Helada brígida, hasta los perros tiritan, pa' que lo tengai claro!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Frío polar qliao, ni el humo quiere subir, pa' que lo tengai claro!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Te congela hasta los pensamientos más calientes, pa' que lo tengai claro!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Cierra todo, tápate hasta las orejas y toma algo caliente, pa' que lo tengai claro!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que mamón con Alka en el campo!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Más helao que candao 'e fundo en el campo!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Ta más helao que abrazo de suegra en invierno en el campo!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Helada brígida, hasta los perros tiritan en el campo!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Frío polar qliao, ni el humo quiere subir en el campo!", "t": "Un café o tecito caliente se agradece caleta con este frío."}, {"p": "¡Te congela hasta los pensamientos más calientes en el campo!", "t": "Abrígate bien el pecho y el cuello, sobre todo si sales temprano o de noche."}, {"p": "¡Cierra todo, tápate hasta las orejas y toma algo caliente en el campo!", "t": "Un café o tecito caliente se agradece caleta con este frío."}], "rain": [{"p": "¡Se largó a llover! Prepara las sopaipillas con pebre", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Cayó agua, weón! Saca el paraguas y cuidado con el barro", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Se puso a llover en Lo Herrera, a buscar techo!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Lluvia qlia, los caminos quedan hechos pomada!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Agua del cielo! Hora de café caliente y sopaipillas", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Mojaita segura si sales sin capa o paraguas!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Con este aguacero, un tecito caliente o sopaipillas salen solas!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Se largó a llover! Prepara las sopaipillas con pebre en Lo Herrera", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Cayó agua, weón! Saca el paraguas y cuidado con el barro en Lo Herrera", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Lluvia qlia, los caminos quedan hechos pomada en Lo Herrera!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Agua del cielo! Hora de café caliente y sopaipillas en Lo Herrera", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Mojaita segura si sales sin capa o paraguas en Lo Herrera!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Con este aguacero, un tecito caliente o sopaipillas salen solas en Lo Herrera!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Se largó a llover! Prepara las sopaipillas con pebre acá en San Beka", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Cayó agua, weón! Saca el paraguas y cuidado con el barro acá en San Beka", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Se puso a llover en Lo Herrera, a buscar techo acá en San Beka!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Lluvia qlia, los caminos quedan hechos pomada acá en San Beka!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Agua del cielo! Hora de café caliente y sopaipillas acá en San Beka", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Mojaita segura si sales sin capa o paraguas acá en San Beka!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Con este aguacero, un tecito caliente o sopaipillas salen solas acá en San Beka!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Se largó a llover! Prepara las sopaipillas con pebre en el sector", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Cayó agua, weón! Saca el paraguas y cuidado con el barro en el sector", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Se puso a llover en Lo Herrera, a buscar techo en el sector!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Lluvia qlia, los caminos quedan hechos pomada en el sector!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Agua del cielo! Hora de café caliente y sopaipillas en el sector", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Mojaita segura si sales sin capa o paraguas en el sector!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Con este aguacero, un tecito caliente o sopaipillas salen solas en el sector!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Se largó a llover! Prepara las sopaipillas con pebre, no digai que no te avisaron", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Cayó agua, weón! Saca el paraguas y cuidado con el barro, no digai que no te avisaron", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Se puso a llover en Lo Herrera, a buscar techo, no digai que no te avisaron!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Lluvia qlia, los caminos quedan hechos pomada, no digai que no te avisaron!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Agua del cielo! Hora de café caliente y sopaipillas, no digai que no te avisaron", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Mojaita segura si sales sin capa o paraguas, no digai que no te avisaron!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Con este aguacero, un tecito caliente o sopaipillas salen solas, no digai que no te avisaron!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Se largó a llover! Prepara las sopaipillas con pebre, cuídate weón", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Cayó agua, weón! Saca el paraguas y cuidado con el barro, cuídate weón", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Se puso a llover en Lo Herrera, a buscar techo, cuídate weón!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Lluvia qlia, los caminos quedan hechos pomada, cuídate weón!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Agua del cielo! Hora de café caliente y sopaipillas, cuídate weón", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Mojaita segura si sales sin capa o paraguas, cuídate weón!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Con este aguacero, un tecito caliente o sopaipillas salen solas, cuídate weón!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Se largó a llover! Prepara las sopaipillas con pebre, hoy día no perdona", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Cayó agua, weón! Saca el paraguas y cuidado con el barro, hoy día no perdona", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Se puso a llover en Lo Herrera, a buscar techo, hoy día no perdona!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Lluvia qlia, los caminos quedan hechos pomada, hoy día no perdona!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Agua del cielo! Hora de café caliente y sopaipillas, hoy día no perdona", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Mojaita segura si sales sin capa o paraguas, hoy día no perdona!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Con este aguacero, un tecito caliente o sopaipillas salen solas, hoy día no perdona!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Se largó a llover! Prepara las sopaipillas con pebre a esta hora", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Cayó agua, weón! Saca el paraguas y cuidado con el barro a esta hora", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Se puso a llover en Lo Herrera, a buscar techo a esta hora!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Lluvia qlia, los caminos quedan hechos pomada a esta hora!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Agua del cielo! Hora de café caliente y sopaipillas a esta hora", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Mojaita segura si sales sin capa o paraguas a esta hora!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Con este aguacero, un tecito caliente o sopaipillas salen solas a esta hora!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Se largó a llover! Prepara las sopaipillas con pebre, pa' que lo tengai claro", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Cayó agua, weón! Saca el paraguas y cuidado con el barro, pa' que lo tengai claro", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Se puso a llover en Lo Herrera, a buscar techo, pa' que lo tengai claro!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Lluvia qlia, los caminos quedan hechos pomada, pa' que lo tengai claro!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Agua del cielo! Hora de café caliente y sopaipillas, pa' que lo tengai claro", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Mojaita segura si sales sin capa o paraguas, pa' que lo tengai claro!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Con este aguacero, un tecito caliente o sopaipillas salen solas, pa' que lo tengai claro!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Se largó a llover! Prepara las sopaipillas con pebre en el campo", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Cayó agua, weón! Saca el paraguas y cuidado con el barro en el campo", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Se puso a llover en Lo Herrera, a buscar techo en el campo!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Lluvia qlia, los caminos quedan hechos pomada en el campo!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Agua del cielo! Hora de café caliente y sopaipillas en el campo", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}, {"p": "¡Mojaita segura si sales sin capa o paraguas en el campo!", "t": "Maneja con calma y ojo con las pozas y el barro en calles sin pavimento."}, {"p": "¡Con este aguacero, un tecito caliente o sopaipillas salen solas en el campo!", "t": "Ideal pa' quedarse adentro y no mojarse de gratis."}]};
+
+    let currentCategory = "warm_heat";
+    let phraseTick = 0;
+
+    // Umbrales calibrados para que calor real (>23.5 °C) nunca caiga en "ni frío ni calor"
+    function resolveWeatherCategory(code, temp, apparentTemp) {
+      const isRain = [51, 53, 55, 61, 63, 65, 80, 81, 82, 95].includes(code);
+      if (isRain) return "rain";
+      const effectiveTemp = Math.max(temp, apparentTemp ?? temp);
+      if (effectiveTemp >= 29) return "extreme_heat";
+      if (effectiveTemp >= 23.5) return "warm_heat";
+      if (effectiveTemp >= 19) return "mild";
+      if (effectiveTemp >= 14) return "cool";
+      if (effectiveTemp >= 9) return "cold";
+      if (effectiveTemp >= 5) return "very_cold";
+      return "freezing";
+    }
+
+    function getFeelsLikeFunDesc(temp, apparent, tick) {
+      const diff = apparent - temp;
+      const poolsHot = [
+        "¡Se siente como sope en horno, weón! Toma jugo o agua helada",
+        "¡Te pega en el pellejo como plancha caliente, destápate una chela!",
+        "¡Bochorno qliao! El cuerpo pide agua al seco y sombra",
+        "¡Más pesado que vaca en brazos! Pura sed y calor"
+      ];
+      const poolsWarm = [
+        "¡Calor sabroso pero traicionero! Ten agua o jugo bien helao",
+        "¡Se siente el sol cobrando peaje en la nuca, cuídate weón!",
+        "¡Ideal pa' una chela bien fría si ya soltaste el mouse o la pala!"
+      ];
+      const poolsCool = [
+        "¡Engaña el termómetro! Corre brisa piola y refresca el caracho",
+        "¡Ta suavecito el ambiente, nada de andar sudando la gota gorda!"
+      ];
+      const poolsCold = [
+        "¡El frío se te cuela hasta por las costillas, saca la parca!",
+        "¡Se siente más helao que canilla de gaviota, weón!"
+      ];
+      if (apparent >= 29 || diff >= 2) return poolsHot[tick % poolsHot.length];
+      if (apparent >= 22) return poolsWarm[tick % poolsWarm.length];
+      if (apparent >= 14) return poolsCool[tick % poolsCool.length];
+      return poolsCold[tick % poolsCold.length];
+    }
+
+    function getDailyFunDesc(dMin, dMax, dProb, code, index) {
+      const isRain = [51, 53, 55, 61, 63, 65, 80, 81, 82, 95].includes(code) || dProb >= 50;
+      if (isRain) {
+        return "¡Ojo con el agua! Saca paraguas y pídete unas sopaipillas con pebre";
+      }
+      if (dMax >= 31) {
+        return "¡Horno nivel dios! Toma jugo o agua helada y destápate una chela a la sombra";
+      }
+      if (dMax >= 26) {
+        return "¡Día caluroso! Agua o juguito helao a mano y chela bien fría pa' cerrar";
+      }
+      if (dMax >= 21) {
+        return "¡Clima bien piola pa' moverse! Toma agüita y disfruta sin derretirte";
+      }
+      if (dMin <= 7) {
+        return "¡Mañana helada como poto de vaca! Abrígate bien antes de salir";
+      }
+      return index % 2 === 0
+        ? "¡Día parejito en San Beka! Agua, jugo o chela según cómo ande el ánimo"
+        : "¡Ambiente tranquilo por Lo Herrera! Sin sufrir por frío ni por calor extremo";
+    }
+
+    function renderRotatingPhrase() {
+      const pool = CHILEAN_PHRASE_POOLS[currentCategory] || CHILEAN_PHRASE_POOLS.warm_heat;
+      const item = pool[phraseTick % pool.length];
+      document.getElementById('chilean-phrase').textContent = `“${item.p}”`;
+      document.getElementById('chilean-tip').textContent = item.t;
+      document.getElementById('phrase-meta').textContent = `#${(phraseTick % pool.length) + 1}/${pool.length} · 16s`;
+    }
+
+    // Rotar frase chilena cada 16 segundos según el clima actual
+    setInterval(() => {
+      phraseTick++;
+      renderRotatingPhrase();
+    }, 16000);
+
+    // 1. Reloj en vivo con segundero (Hora de Santiago, Chile)
+    function updateClock() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('es-CL', {
+        timeZone: 'America/Santiago',
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+      const dateStr = now.toLocaleDateString('es-CL', {
+        timeZone: 'America/Santiago',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+      document.getElementById('live-clock').textContent = timeStr;
+      document.getElementById('live-date').textContent = dateStr;
+    }
+    setInterval(updateClock, 250);
+    updateClock();
+
+    // 2. Diccionario de clima en chileno + SVGs
+    function getWeatherDisplay(code, temp, isDay) {
+      const isRain = [51, 53, 55, 61, 63, 65, 80, 81, 82, 95].includes(code);
+      const isCloudy = [2, 3, 45, 48].includes(code);
+
+      let label = "Despejado";
+      let icon = isDay ? sunSVG() : moonSVG();
+
+      if (code === 0) {
+        label = isDay ? "¡Despejado a todo chancho!" : "Noche estrellada piola";
+      } else if (code === 1) {
+        label = "Casi despejado, sin atao";
+      } else if (code === 2) {
+        label = "Parcialmente nublado";
+        icon = cloudSunSVG();
+      } else if (code === 3) {
+        label = "Nublado completo, tapao";
+        icon = cloudSVG();
+      } else if (code === 45 || code === 48) {
+        label = "Con neblina espesa, ojo";
+        icon = cloudSVG();
+      } else if ([51, 53, 55].includes(code)) {
+        label = "Garúa / Llovizna porfiá";
+        icon = rainSVG();
+      } else if ([61, 63, 65, 80, 81, 82].includes(code)) {
+        label = "¡Lluvia firme!";
+        icon = rainSVG();
+      } else if (code === 95) {
+        label = "¡Tormenta eléctrica brígida!";
+        icon = rainSVG();
+      }
+
+      const rootStyle = document.documentElement.style;
+      const starsEl = document.getElementById('sky-stars');
+      const sunOrbEl = document.getElementById('sky-sun-orb');
+      const cloudsEl = document.getElementById('sky-clouds');
+      const nowHour = new Date().toLocaleTimeString('es-CL', {
+        timeZone: 'America/Santiago',
+        hour12: false,
+        hour: '2-digit'
+      });
+      const hourNum = parseInt(nowHour, 10) || 12;
+      const sunProgress = Math.max(0, Math.min(1, (hourNum - 6) / 14));
+      const sunX = (18 + sunProgress * 64).toFixed(1) + '%';
+      const sunY = (26 - Math.sin(sunProgress * Math.PI) * 16).toFixed(1) + '%';
+      rootStyle.setProperty('--sun-x', sunX);
+      rootStyle.setProperty('--sun-y', sunY);
+
+      if (!isDay) {
+        // De noche: oscuro con estrellas
+        document.body.style.backgroundColor = '#020611';
+        rootStyle.setProperty('--sky-c1', '#020611');
+        rootStyle.setProperty('--sky-c2', '#060f24');
+        rootStyle.setProperty('--sky-c3', '#0b1b3d');
+        rootStyle.setProperty('--sky-c4', '#132a57');
+        rootStyle.setProperty('--sun-color', 'rgba(148, 163, 184, 0.10)');
+        rootStyle.setProperty('--sun-mid', 'rgba(30, 58, 138, 0.04)');
+        if (starsEl) starsEl.style.opacity = '1';
+        if (sunOrbEl) sunOrbEl.style.opacity = '0';
+        if (cloudsEl) {
+          cloudsEl.style.opacity = isCloudy || isRain ? '0.35' : '0.08';
+          cloudsEl.style.filter = 'blur(22px) brightness(0.45)';
+        }
+      } else {
+        // De día: azul con sol y reflejo solar
+        document.body.style.backgroundColor = '#0657a6';
+        rootStyle.setProperty('--sky-c1', '#044385');
+        rootStyle.setProperty('--sky-c2', '#0971c9');
+        rootStyle.setProperty('--sky-c3', '#27a6ff');
+        rootStyle.setProperty('--sky-c4', '#98e0ff');
+        rootStyle.setProperty('--sun-color', 'rgba(255, 250, 210, 0.88)');
+        rootStyle.setProperty('--sun-mid', 'rgba(254, 240, 138, 0.42)');
+        if (starsEl) starsEl.style.opacity = '0';
+        if (sunOrbEl) sunOrbEl.style.opacity = isRain ? '0.25' : (isCloudy ? '0.65' : '0.95');
+        if (cloudsEl) {
+          cloudsEl.style.opacity = isRain ? '0.75' : (isCloudy ? '0.55' : '0.22');
+          cloudsEl.style.filter = isCloudy || isRain ? 'blur(16px) grayscale(0.35)' : 'blur(20px) brightness(1.05)';
+        }
+      }
+
+      return { label, icon };
+    }
+
+    function getShortDayName(dateString, index) {
+      if (index === 0) return "Hoy";
+      if (index === 1) return "Mañana";
+      const [y, m, d] = dateString.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      const name = date.toLocaleDateString('es-CL', { weekday: 'long' });
+      return name.charAt(0).toUpperCase() + name.slice(1);
+    }
+
+    // 3. Consulta en vivo a Open-Meteo cada 2 segundos
+    async function fetchWeather() {
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max&timezone=America%2FSantiago&forecast_days=7&_t=${Date.now()}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('Error de red');
+        const data = await res.json();
+
+        const curr = data.current;
+        const temp = Math.round(curr.temperature_2m * 10) / 10;
+        const apparent = Math.round(curr.apparent_temperature * 10) / 10;
+        const info = getWeatherDisplay(curr.weather_code, temp, curr.is_day === 1);
+
+        const nextCategory = resolveWeatherCategory(curr.weather_code, temp, apparent);
+        if (nextCategory !== currentCategory) {
+          currentCategory = nextCategory;
+          phraseTick = 0;
+        }
+        renderRotatingPhrase();
+
+        const funFeels = getFeelsLikeFunDesc(temp, apparent, phraseTick);
+
+        document.getElementById('current-temp').textContent = `${temp.toFixed(1)}°`;
+        document.getElementById('current-desc').textContent = info.label;
+        document.getElementById('feels-like').textContent = `Sensación térmica: ${apparent.toFixed(1)}°C · ${funFeels}`;
+        document.getElementById('weather-icon').innerHTML = info.icon;
+
+        document.getElementById('metric-apparent').textContent = `${apparent.toFixed(1)}°C`;
+        document.getElementById('metric-apparent-desc').textContent = funFeels;
+
+        document.getElementById('metric-humidity').textContent = `${curr.relative_humidity_2m}%`;
+        document.getElementById('metric-humidity-desc').textContent = curr.relative_humidity_2m > 70
+          ? "¡Bochorno pegajoso! Agua o jugo helao"
+          : "¡Aire sequito! Igual tómate un juguito o agüita";
+
+        document.getElementById('metric-wind').innerHTML = `${curr.wind_speed_10m} <span class="text-base font-semibold">km/h</span>`;
+        document.getElementById('metric-wind-desc').textContent = curr.wind_speed_10m > 20
+          ? "¡Corre viento fuerte! Agarra bien el sombrero y la chela"
+          : "Brisa piola en el valle, sin volar";
+
+        const uv = data.daily.uv_index_max[0];
+        document.getElementById('metric-uv').textContent = uv.toFixed(1);
+        document.getElementById('metric-uv-desc').textContent = uv >= 8
+          ? "¡Sol qliao atómico! Bloqueador, sombra y agua"
+          : uv >= 5
+          ? "Pega firme el sol, no te hagái el valiente"
+          : "Radiación piola, sin tostarse tanto";
+
+        const nowHourStr = curr.time.slice(0, 13);
+        let startIdx = data.hourly.time.findIndex(t => t.startsWith(nowHourStr));
+        if (startIdx === -1) startIdx = 0;
+
+        let hourlyHTML = '';
+        for (let i = startIdx; i < Math.min(startIdx + 24, data.hourly.time.length); i++) {
+          const hourLabel = i === startIdx ? 'Ahora' : data.hourly.time[i].slice(11, 16);
+          const hTemp = Math.round(data.hourly.temperature_2m[i]);
+          const hProb = data.hourly.precipitation_probability[i];
+          const hInfo = getWeatherDisplay(data.hourly.weather_code[i], hTemp, true);
+          const hVibe = hTemp >= 28 ? "🔥 ¡A tomar jugo!" : hTemp >= 23 ? "🍺 ¡Chela / agua!" : "🍃 Piola";
+
+          hourlyHTML += `
+            <div class="glass-dark rounded-2xl p-3.5 min-w-[96px] flex flex-col items-center justify-between gap-1.5 shrink-0 ${i === startIdx ? 'ring-2 ring-sky-400' : ''}">
+              <span class="text-xs font-bold ${i === startIdx ? 'text-sky-300' : 'text-white/75'}">${hourLabel}</span>
+              <div class="w-8 h-8">${hInfo.icon}</div>
+              <span class="text-base font-extrabold">${hTemp}°</span>
+              <span class="text-[10px] font-semibold text-amber-200/90 text-center leading-tight">${hVibe}</span>
+              <span class="text-[11px] font-semibold text-sky-300">${hProb > 0 ? '💧 ' + hProb + '%' : '—'}</span>
+            </div>
+          `;
+        }
+        document.getElementById('hourly-container').innerHTML = hourlyHTML;
+
+        const minAll = Math.min(...data.daily.temperature_2m_min);
+        const maxAll = Math.max(...data.daily.temperature_2m_max);
+        const span = Math.max(maxAll - minAll, 1);
+
+        let dailyHTML = '';
+        for (let i = 0; i < data.daily.time.length; i++) {
+          const dayName = getShortDayName(data.daily.time[i], i);
+          const dMin = Math.round(data.daily.temperature_2m_min[i]);
+          const dMax = Math.round(data.daily.temperature_2m_max[i]);
+          const dProb = data.daily.precipitation_probability_max[i];
+          const dInfo = getWeatherDisplay(data.daily.weather_code[i], dMax, true);
+          const dDesc = getDailyFunDesc(dMin, dMax, dProb, data.daily.weather_code[i], i);
+
+          const leftPct = ((dMin - minAll) / span) * 100;
+          const widthPct = Math.max(((dMax - dMin) / span) * 100, 8);
+
+          dailyHTML += `
+            <div class="py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div class="flex items-center justify-between md:justify-start gap-3 md:w-56 shrink-0">
+                <span class="w-24 font-bold text-sm sm:text-base">${dayName}</span>
+                <div class="flex items-center gap-2">
+                  <div class="w-7 h-7 shrink-0">${dInfo.icon}</div>
+                  <span class="text-xs font-semibold text-sky-300">${dProb > 0 ? '💧 ' + dProb + '%' : ''}</span>
+                </div>
+              </div>
+              <p class="text-xs sm:text-sm text-amber-100/90 font-medium flex-1">
+                ${dDesc}
+              </p>
+              <div class="flex items-center gap-3 w-full md:w-56 shrink-0">
+                <span class="text-xs sm:text-sm font-bold text-white/65 w-8 text-right">${dMin}°</span>
+                <div class="flex-1 h-2 bg-white/15 rounded-full overflow-hidden relative">
+                  <div class="h-full rounded-full bg-gradient-to-r from-sky-400 via-amber-300 to-orange-500 absolute" style="left: ${leftPct}%; width: ${widthPct}%;"></div>
+                </div>
+                <span class="text-xs sm:text-sm font-extrabold w-8">${dMax}°</span>
+              </div>
+            </div>
+          `;
+        }
+        document.getElementById('daily-container').innerHTML = dailyHTML;
+
+        updateCounter++;
+        const syncTime = new Date().toLocaleTimeString('es-CL', {
+          timeZone: 'America/Santiago',
+          hour12: false,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        document.getElementById('last-sync').textContent = syncTime;
+        document.getElementById('sync-count').textContent = `Actualizado #${updateCounter}`;
+
+      } catch (err) {
+        document.getElementById('sync-count').textContent = 'Reintentando conexión...';
+      }
+    }
+
+    function sunSVG() {
+      return `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow"><circle cx="32" cy="32" r="14" fill="#FBBF24"/><g stroke="#FBBF24" stroke-width="4" stroke-linecap="round"><line x1="32" y1="6" x2="32" y2="12"/><line x1="32" y1="52" x2="32" y2="58"/><line x1="6" y1="32" x2="12" y2="32"/><line x1="52" y1="32" x2="58" y2="32"/><line x1="13.6" y1="13.6" x2="17.9" y2="17.9"/><line x1="46.1" y1="46.1" x2="50.4" y2="50.4"/><line x1="13.6" y1="50.4" x2="17.9" y2="46.1"/><line x1="46.1" y1="17.9" x2="50.4" y2="13.6"/></g></svg>`;
+    }
+    function moonSVG() {
+      return `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow"><path d="M42 44A18 18 0 0 1 24 26c0-6.5 3.4-12.2 8.6-15.4A19 19 0 1 0 51.4 39.4 17.9 17.9 0 0 1 42 44z" fill="#E2E8F0"/></svg>`;
+    }
+    function cloudSVG() {
+      return `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow"><path d="M46 46H20a11 11 0 0 1-1.3-21.9A15 15 0 0 1 47.6 21 12.5 12.5 0 0 1 46 46z" fill="#F1F5F9"/></svg>`;
+    }
+    function cloudSunSVG() {
+      return `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow"><circle cx="24" cy="24" r="10" fill="#FBBF24"/><path d="M48 48H24a10 10 0 0 1-1.2-19.9A13.5 13.5 0 0 1 49.4 25 11.5 11.5 0 0 1 48 48z" fill="#F8FAFC"/></svg>`;
+    }
+    function rainSVG() {
+      return `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow"><path d="M46 40H20a10 10 0 0 1-1.2-19.9A14 14 0 0 1 47.5 17 11.5 11.5 0 0 1 46 40z" fill="#CBD5E1"/><g stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round"><line x1="23" y1="46" x2="20" y2="54"/><line x1="33" y1="46" x2="30" y2="54"/><line x1="43" y1="46" x2="40" y2="54"/></g></svg>`;
+    }
+
+    fetchWeather();
+    setInterval(fetchWeather, 2000);
+
+    function isValidEmailFormat(val) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(val || '').trim());
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    const LOCAL_COMMENTS_KEY = 'lo_herrera_comments_v1';
+    const OWNER_TOKENS_KEY = 'lo_herrera_comment_tokens_v1';
+    const ACTIVE_EMAIL_KEY = 'lo_herrera_comment_email_v1';
+    let editingCommentId = null;
+    let latestCommentsCache = [];
+
+    function readOwnerTokens() {
+      try {
+        const raw = localStorage.getItem(OWNER_TOKENS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveOwnerToken(commentId, token) {
+      if (!commentId || !token) return;
+      try {
+        const map = readOwnerTokens();
+        map[commentId] = token;
+        localStorage.setItem(OWNER_TOKENS_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function getCurrentEmailInput() {
+      const el = document.getElementById('comment-email');
+      const fromInput = (el && el.value ? el.value : '').trim().toLowerCase();
+      if (fromInput) return fromInput;
+      try {
+        return (localStorage.getItem(ACTIVE_EMAIL_KEY) || '').trim().toLowerCase();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function canManageComment(commentObj) {
+      const tokens = readOwnerTokens();
+      if (commentObj.id && tokens[commentObj.id]) return true;
+      const activeEmail = getCurrentEmailInput();
+      if (activeEmail && commentObj.email && activeEmail === String(commentObj.email).trim().toLowerCase()) {
+        return true;
+      }
+      // Si el comentario es local o coincide con el correo guardado/escrito, permitir gestión
+      if (String(commentObj.id || '').startsWith('local-')) return true;
+      return false;
+    }
+
+    function startEditComment(commentId) {
+      const target = latestCommentsCache.find(c => c.id === commentId);
+      if (!target) return;
+      editingCommentId = commentId;
+      const emailEl = document.getElementById('comment-email');
+      if (emailEl && !emailEl.value.trim()) {
+        emailEl.value = target.email || '';
+      }
+      renderComments(latestCommentsCache);
+      const editInput = document.getElementById(`edit-input-${commentId}`);
+      if (editInput) {
+        editInput.focus();
+        editInput.setSelectionRange(editInput.value.length, editInput.value.length);
+      }
+    }
+
+    function cancelEditComment() {
+      editingCommentId = null;
+      renderComments(latestCommentsCache);
+    }
+
+    async function saveEditComment(commentId) {
+      const inputEl = document.getElementById(`edit-input-${commentId}`);
+      const statusEl = document.getElementById('comment-status');
+      if (!inputEl) return;
+
+      const updatedText = inputEl.value.trim();
+      if (!updatedText) {
+        statusEl.className = 'text-xs text-rose-300 font-semibold';
+        statusEl.textContent = 'El comentario editado no puede estar vacío.';
+        inputEl.focus();
+        return;
+      }
+
+      const tokens = readOwnerTokens();
+      const ownerToken = tokens[commentId] || '';
+      const email = getCurrentEmailInput();
+
+      try {
+        const res = await fetch('/api/comments/edit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: commentId,
+            comment: updatedText,
+            email,
+            owner_token: ownerToken
+          }),
+          cache: 'no-store'
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          statusEl.className = 'text-xs text-rose-300 font-semibold';
+          statusEl.textContent = data.error || 'No se pudo editar el comentario.';
+          return;
+        }
+        editingCommentId = null;
+        const items = data.comments || [];
+        writeLocalComments(items);
+        statusEl.className = 'text-xs text-emerald-300 font-semibold';
+        statusEl.textContent = 'Comentario editado y registrado en el log.';
+        renderComments(items);
+      } catch (e) {
+        statusEl.className = 'text-xs text-rose-300 font-semibold';
+        statusEl.textContent = 'Error de conexión al editar el comentario.';
+      }
+    }
+
+    let pendingDeleteIds = new Set();
+
+    async function removeOwnComment(commentId) {
+      const statusEl = document.getElementById('comment-status');
+      const tokens = readOwnerTokens();
+      const ownerToken = tokens[commentId] || '';
+      const email = getCurrentEmailInput();
+
+      // Marcar como eliminado de inmediato para que loadComments() o polling no lo reinyecten
+      pendingDeleteIds.add(commentId);
+      const optimistic = latestCommentsCache.filter(c => c.id !== commentId);
+      writeLocalComments(optimistic);
+      if (editingCommentId === commentId) editingCommentId = null;
+      renderComments(optimistic);
+
+      try {
+        const res = await fetch('/api/comments/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: commentId,
+            email,
+            owner_token: ownerToken
+          }),
+          cache: 'no-store'
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          statusEl.className = 'text-xs text-amber-200 font-semibold';
+          statusEl.textContent = data.error || 'Comentario eliminado de la vista actual.';
+          return;
+        }
+        pendingDeleteIds.delete(commentId);
+        const items = Array.isArray(data.comments) ? data.comments : optimistic;
+        writeLocalComments(items);
+        statusEl.className = 'text-xs text-emerald-300 font-semibold';
+        statusEl.textContent = 'Comentario eliminado (queda registrado en el log).';
+        renderComments(items);
+      } catch (e) {
+        statusEl.className = 'text-xs text-amber-200 font-semibold';
+        statusEl.textContent = 'Comentario eliminado en modo local.';
+      }
+    }
+
+    function renderComments(comments) {
+      const listEl = document.getElementById('comments-list');
+      const badgeEl = document.getElementById('comments-count-badge');
+      const items = Array.isArray(comments) ? comments : [];
+      latestCommentsCache = items;
+      badgeEl.textContent = `${items.length} ${items.length === 1 ? 'comentario' : 'comentarios'}`;
+
+      if (items.length === 0) {
+        listEl.innerHTML = '<div class="glass-dark rounded-2xl p-4 text-xs text-white/65">Aún no hay comentarios. ¡Sé el primero en dejar uno!</div>';
+        return;
+      }
+
+      listEl.innerHTML = items.map(c => {
+        const isOwner = canManageComment(c);
+        const isEditing = editingCommentId === c.id;
+        const editedBadge = c.edited_at
+          ? `<span class="text-[10px] text-sky-300/90 ml-1.5">(editado ${escapeHtml(c.edited_at)})</span>`
+          : '';
+
+        const ownerActions = !isEditing
+          ? `<div class="flex items-center gap-2 mt-2.5 pt-2 border-t border-white/10 text-xs">
+               ${isOwner ? `<button type="button" onclick="startEditComment('${escapeHtml(c.id)}')" class="font-bold text-sky-300 hover:text-sky-200 cursor-pointer">✏️ Editar</button>` : ''}
+               <button type="button" onclick="removeOwnComment('${escapeHtml(c.id)}')" class="font-bold text-rose-300 hover:text-rose-200 cursor-pointer">
+                 🗑️ Eliminar
+               </button>
+             </div>`
+          : '';
+
+        const bodyHtml = isEditing
+          ? `<div class="mt-2 space-y-2">
+               <input
+                 id="edit-input-${escapeHtml(c.id)}"
+                 type="text"
+                 maxlength="400"
+                 value="${escapeHtml(c.comment)}"
+                 class="w-full rounded-xl bg-slate-950/70 border border-sky-400/60 focus:border-amber-400 focus:outline-none px-3 py-2 text-sm text-white"
+               />
+               <div class="flex items-center gap-2 text-xs">
+                 <button type="button" onclick="saveEditComment('${escapeHtml(c.id)}')" class="px-3 py-1 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold cursor-pointer">
+                   Guardar cambios
+                 </button>
+                 <button type="button" onclick="cancelEditComment()" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold cursor-pointer">
+                   Cancelar
+                 </button>
+               </div>
+             </div>`
+          : `<p class="text-sm text-white/95 break-words">${escapeHtml(c.comment)}</p>${ownerActions}`;
+
+        return `
+          <div class="glass-dark rounded-2xl p-3.5 border border-white/10">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-1">
+              <span class="font-bold text-amber-300">${escapeHtml(c.email)}</span>
+              <span class="font-mono-clock text-[11px] text-white/60">${escapeHtml(c.timestamp)}${editedBadge}</span>
+            </div>
+            ${bodyHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function readLocalComments() {
+      try {
+        const raw = localStorage.getItem(LOCAL_COMMENTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function writeLocalComments(items) {
+      try {
+        localStorage.setItem(LOCAL_COMMENTS_KEY, JSON.stringify(items.slice(0, 200)));
+      } catch (e) {}
+    }
+
+    async function loadComments() {
+      try {
+        const res = await fetch('/api/comments?_t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          const rawItems = Array.isArray(data.comments) ? data.comments : [];
+          const serverItems = rawItems.filter(c => !pendingDeleteIds.has(c.id));
+          writeLocalComments(serverItems);
+          renderComments(serverItems);
+          return;
+        }
+      } catch (e) {}
+      renderComments(readLocalComments());
+    }
+
+    async function submitComment(event) {
+      event.preventDefault();
+      const emailInput = document.getElementById('comment-email');
+      const textInput = document.getElementById('comment-text');
+      const statusEl = document.getElementById('comment-status');
+      const btnEl = document.getElementById('comment-submit-btn');
+
+      const email = emailInput.value.trim().toLowerCase();
+      const comment = textInput.value.trim();
+
+      if (!isValidEmailFormat(email)) {
+        statusEl.className = 'text-xs text-rose-300 font-semibold';
+        statusEl.textContent = 'Ingresa un correo electrónico válido (ej: nombre@dominio.cl).';
+        emailInput.focus();
+        return;
+      }
+
+      if (!comment) {
+        statusEl.className = 'text-xs text-rose-300 font-semibold';
+        statusEl.textContent = 'Escribe un comentario antes de enviar.';
+        textInput.focus();
+        return;
+      }
+
+      try {
+        localStorage.setItem(ACTIVE_EMAIL_KEY, email);
+      } catch (e) {}
+
+      btnEl.disabled = true;
+      btnEl.textContent = 'Publicando...';
+      statusEl.className = 'text-xs text-white/70';
+      statusEl.textContent = '';
+
+      try {
+        const res = await fetch('/api/comments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, comment }),
+          cache: 'no-store'
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          statusEl.className = 'text-xs text-rose-300 font-semibold';
+          statusEl.textContent = data.error || 'No se pudo publicar el comentario.';
+        } else {
+          if (data.id && data.owner_token) {
+            saveOwnerToken(data.id, data.owner_token);
+          }
+          const items = data.comments || [];
+          writeLocalComments(items);
+          textInput.value = '';
+          statusEl.className = 'text-xs text-emerald-300 font-semibold';
+          statusEl.textContent = '¡Comentario publicado!';
+          renderComments(items);
+        }
+      } catch (e) {
+        const nowStr = new Date().toLocaleString('es-CL', {
+          timeZone: 'America/Santiago',
+          hour12: false
+        });
+        const fallbackList = [
+          { id: 'local-' + Date.now(), email, comment, timestamp: nowStr },
+          ...readLocalComments()
+        ].slice(0, 200);
+        writeLocalComments(fallbackList);
+        textInput.value = '';
+        statusEl.className = 'text-xs text-amber-200 font-semibold';
+        statusEl.textContent = '¡Comentario publicado en modo local!';
+        renderComments(fallbackList);
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = 'Publicar comentario';
+      }
+    }
+
+    const commentEmailEl = document.getElementById('comment-email');
+    if (commentEmailEl) {
+      try {
+        const savedEmail = localStorage.getItem(ACTIVE_EMAIL_KEY);
+        if (savedEmail && !commentEmailEl.value) commentEmailEl.value = savedEmail;
+      } catch (e) {}
+      commentEmailEl.addEventListener('input', () => {
+        try {
+          localStorage.setItem(ACTIVE_EMAIL_KEY, commentEmailEl.value.trim().toLowerCase());
+        } catch (e) {}
+        renderComments(latestCommentsCache);
+      });
+    }
+
+    loadComments();
+    setInterval(loadComments, 8000);
+
+  </script>
+</body>
+</html>
