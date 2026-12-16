@@ -655,128 +655,282 @@
       return name.charAt(0).toUpperCase() + name.slice(1);
     }
 
-    // 3. Consulta en vivo a Open-Meteo cada 2 segundos
+    // 3. Consulta en vivo del clima cada 60 segundos con respaldo MET Norway + caché local
+    const WEATHER_CACHE_KEY = 'lo_herrera_weather_cache_v1';
+
+    function saveWeatherCache(data) {
+      try {
+        localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({
+          savedAt: Date.now(),
+          data
+        }));
+      } catch (e) {}
+    }
+
+    function readWeatherCache() {
+      try {
+        const raw = localStorage.getItem(WEATHER_CACHE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function mapMetNoSymbolToCode(symbolCode) {
+      const sym = String(symbolCode || '').toLowerCase();
+      if (sym.includes('thunder')) return 95;
+      if (sym.includes('heavyrain') || sym.includes('heavyrainshowers')) return 65;
+      if (sym.includes('rain') || sym.includes('showers') || sym.includes('drizzle')) return 61;
+      if (sym.includes('fog')) return 45;
+      if (sym.includes('partlycloudy')) return 2;
+      if (sym.includes('cloudy')) return 3;
+      return 0;
+    }
+
+    async function fetchWeatherFromMetNo() {
+      const url = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${LAT}&lon=${LON}`;
+      const res = await fetch(url, {
+        headers: {
+          'Accept': 'application/json'
+        }
+      });
+      if (!res.ok) throw new Error(`MET.no HTTP ${res.status}`);
+
+      const metData = await res.json();
+      const series = metData?.properties?.timeseries || [];
+      if (!series.length) throw new Error('Sin datos en MET.no');
+
+      const first = series[0];
+      const instant = first.data?.instant?.details || {};
+      const next1h = first.data?.next_1_hours || {};
+      const next6h = first.data?.next_6_hours || {};
+      const mainSymbol = next1h?.summary?.symbol_code || next6h?.summary?.symbol_code || 'clearsky_day';
+
+      const tempVal = Number(instant.air_temperature ?? 20);
+      const humVal = Math.round(Number(instant.relative_humidity ?? 50));
+      const windKmh = Math.round(Number(instant.wind_speed ?? 0) * 3.6);
+      const uvVal = Number(instant.ultraviolet_index_clear_sky ?? 5);
+      const isDay = String(mainSymbol).includes('_night') ? 0 : 1;
+      const weatherCode = mapMetNoSymbolToCode(mainSymbol);
+
+      const hourlyTime = [];
+      const hourlyTemp = [];
+      const hourlyCode = [];
+      const hourlyProb = [];
+
+      for (let i = 0; i < Math.min(24, series.length); i++) {
+        const item = series[i];
+        const det = item.data?.instant?.details || {};
+        const sym = item.data?.next_1_hours?.summary?.symbol_code || item.data?.next_6_hours?.summary?.symbol_code || mainSymbol;
+        hourlyTime.push(item.time);
+        hourlyTemp.push(Number(det.air_temperature ?? tempVal));
+        hourlyCode.push(mapMetNoSymbolToCode(sym));
+        hourlyProb.push(Math.round(Number(item.data?.next_1_hours?.details?.probability_of_precipitation ?? 0)));
+      }
+
+      const byDay = new Map();
+      for (const item of series) {
+        const dayKey = String(item.time || '').slice(0, 10);
+        const t = Number(item.data?.instant?.details?.air_temperature);
+        if (!dayKey || Number.isNaN(t)) continue;
+        if (!byDay.has(dayKey)) {
+          byDay.set(dayKey, { min: t, max: t, prob: 0, code: weatherCode });
+        }
+        const entry = byDay.get(dayKey);
+        if (t < entry.min) entry.min = t;
+        if (t > entry.max) entry.max = t;
+        const p = Number(item.data?.next_6_hours?.details?.probability_of_precipitation ?? 0);
+        if (p > entry.prob) entry.prob = Math.round(p);
+      }
+
+      const daysArr = Array.from(byDay.entries()).slice(0, 7);
+
+      return {
+        current: {
+          time: first.time,
+          temperature_2m: tempVal,
+          apparent_temperature: tempVal,
+          relative_humidity_2m: humVal,
+          is_day: isDay,
+          weather_code: weatherCode,
+          wind_speed_10m: windKmh
+        },
+        hourly: {
+          time: hourlyTime,
+          temperature_2m: hourlyTemp,
+          weather_code: hourlyCode,
+          precipitation_probability: hourlyProb
+        },
+        daily: {
+          time: daysArr.map(([d]) => d),
+          temperature_2m_min: daysArr.map(([, v]) => v.min),
+          temperature_2m_max: daysArr.map(([, v]) => v.max),
+          precipitation_probability_max: daysArr.map(([, v]) => v.prob),
+          weather_code: daysArr.map(([, v]) => v.code),
+          uv_index_max: daysArr.map(() => uvVal)
+        }
+      };
+    }
+
+    function applyWeatherToDOM(data, sourceLabel = 'Open-Meteo') {
+      const curr = data.current;
+      const temp = Math.round(curr.temperature_2m * 10) / 10;
+      const apparent = Math.round(curr.apparent_temperature * 10) / 10;
+      const info = getWeatherDisplay(curr.weather_code, temp, curr.is_day === 1);
+
+      const nextCategory = resolveWeatherCategory(curr.weather_code, temp, apparent);
+      if (nextCategory !== currentCategory) {
+        currentCategory = nextCategory;
+        phraseTick = 0;
+      }
+      renderRotatingPhrase();
+
+      const funFeels = getFeelsLikeFunDesc(temp, apparent, phraseTick);
+
+      document.getElementById('current-temp').textContent = `${temp.toFixed(1)}°`;
+      document.getElementById('current-desc').textContent = info.label;
+      document.getElementById('feels-like').textContent = `Sensación térmica: ${apparent.toFixed(1)}°C · ${funFeels}`;
+      document.getElementById('weather-icon').innerHTML = info.icon;
+
+      document.getElementById('metric-apparent').textContent = `${apparent.toFixed(1)}°C`;
+      document.getElementById('metric-apparent-desc').textContent = funFeels;
+
+      document.getElementById('metric-humidity').textContent = `${curr.relative_humidity_2m}%`;
+      document.getElementById('metric-humidity-desc').textContent = curr.relative_humidity_2m > 70
+        ? "¡Bochorno pegajoso! Agua o jugo helao"
+        : "¡Aire sequito! Igual tómate un juguito o agüita";
+
+      document.getElementById('metric-wind').innerHTML = `${curr.wind_speed_10m} <span class="text-base font-semibold">km/h</span>`;
+      document.getElementById('metric-wind-desc').textContent = curr.wind_speed_10m > 20
+        ? "¡Corre viento fuerte! Agarra bien el sombrero y la chela"
+        : "Brisa piola en el valle, sin volar";
+
+      const uv = data.daily.uv_index_max[0];
+      document.getElementById('metric-uv').textContent = uv.toFixed(1);
+      document.getElementById('metric-uv-desc').textContent = uv >= 8
+        ? "¡Sol qliao atómico! Bloqueador, sombra y agua"
+        : uv >= 5
+        ? "Pega firme el sol, no te hagái el valiente"
+        : "Radiación piola, sin tostarse tanto";
+
+      const nowHourStr = String(curr.time || '').slice(0, 13);
+      let startIdx = data.hourly.time.findIndex(t => String(t).startsWith(nowHourStr));
+      if (startIdx === -1) startIdx = 0;
+
+      let hourlyHTML = '';
+      for (let i = startIdx; i < Math.min(startIdx + 24, data.hourly.time.length); i++) {
+        const hourLabel = i === startIdx ? 'Ahora' : String(data.hourly.time[i]).slice(11, 16);
+        const hTemp = Math.round(data.hourly.temperature_2m[i]);
+        const hProb = data.hourly.precipitation_probability[i];
+        const hInfo = getWeatherDisplay(data.hourly.weather_code[i], hTemp, true);
+        const hVibe = hTemp >= 28 ? "🔥 ¡A tomar jugo!" : hTemp >= 23 ? "🍺 ¡Chela / agua!" : "🍃 Piola";
+
+        hourlyHTML += `
+          <div class="glass-dark rounded-2xl p-3.5 min-w-[96px] flex flex-col items-center justify-between gap-1.5 shrink-0 ${i === startIdx ? 'ring-2 ring-sky-400' : ''}">
+            <span class="text-xs font-bold ${i === startIdx ? 'text-sky-300' : 'text-white/75'}">${hourLabel}</span>
+            <div class="w-8 h-8">${hInfo.icon}</div>
+            <span class="text-base font-extrabold">${hTemp}°</span>
+            <span class="text-[10px] font-semibold text-amber-200/90 text-center leading-tight">${hVibe}</span>
+            <span class="text-[11px] font-semibold text-sky-300">${hProb > 0 ? '💧 ' + hProb + '%' : '—'}</span>
+          </div>
+        `;
+      }
+      document.getElementById('hourly-container').innerHTML = hourlyHTML;
+
+      const minAll = Math.min(...data.daily.temperature_2m_min);
+      const maxAll = Math.max(...data.daily.temperature_2m_max);
+      const span = Math.max(maxAll - minAll, 1);
+
+      let dailyHTML = '';
+      for (let i = 0; i < data.daily.time.length; i++) {
+        const dayName = getShortDayName(data.daily.time[i], i);
+        const dMin = Math.round(data.daily.temperature_2m_min[i]);
+        const dMax = Math.round(data.daily.temperature_2m_max[i]);
+        const dProb = data.daily.precipitation_probability_max[i];
+        const dInfo = getWeatherDisplay(data.daily.weather_code[i], dMax, true);
+        const dDesc = getDailyFunDesc(dMin, dMax, dProb, data.daily.weather_code[i], i);
+
+        const leftPct = ((dMin - minAll) / span) * 100;
+        const widthPct = Math.max(((dMax - dMin) / span) * 100, 8);
+
+        dailyHTML += `
+          <div class="py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex items-center justify-between md:justify-start gap-3 md:w-56 shrink-0">
+              <span class="w-24 font-bold text-sm sm:text-base">${dayName}</span>
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 shrink-0">${dInfo.icon}</div>
+                <span class="text-xs font-semibold text-sky-300">${dProb > 0 ? '💧 ' + dProb + '%' : ''}</span>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-amber-100/90 font-medium flex-1">
+              ${dDesc}
+            </p>
+            <div class="flex items-center gap-3 w-full md:w-56 shrink-0">
+              <span class="text-xs sm:text-sm font-bold text-white/65 w-8 text-right">${dMin}°</span>
+              <div class="flex-1 h-2 bg-white/15 rounded-full overflow-hidden relative">
+                <div class="h-full rounded-full bg-gradient-to-r from-sky-400 via-amber-300 to-orange-500 absolute" style="left: ${leftPct}%; width: ${widthPct}%;"></div>
+              </div>
+              <span class="text-xs sm:text-sm font-extrabold w-8">${dMax}°</span>
+            </div>
+          </div>
+        `;
+      }
+      document.getElementById('daily-container').innerHTML = dailyHTML;
+
+      updateCounter++;
+      const syncTime = new Date().toLocaleTimeString('es-CL', {
+        timeZone: 'America/Santiago',
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+      document.getElementById('last-sync').textContent = syncTime;
+      document.getElementById('sync-count').textContent = `Actualizado #${updateCounter} (${sourceLabel})`;
+    }
+
     async function fetchWeather() {
       try {
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max&timezone=America%2FSantiago&forecast_days=7`;
         const res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) throw new Error('Error de red');
+        if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
         const data = await res.json();
-
-        const curr = data.current;
-        const temp = Math.round(curr.temperature_2m * 10) / 10;
-        const apparent = Math.round(curr.apparent_temperature * 10) / 10;
-        const info = getWeatherDisplay(curr.weather_code, temp, curr.is_day === 1);
-
-        const nextCategory = resolveWeatherCategory(curr.weather_code, temp, apparent);
-        if (nextCategory !== currentCategory) {
-          currentCategory = nextCategory;
-          phraseTick = 0;
+        saveWeatherCache(data);
+        applyWeatherToDOM(data, 'Open-Meteo');
+      } catch (err) {
+        try {
+          const fallbackData = await fetchWeatherFromMetNo();
+          saveWeatherCache(fallbackData);
+          applyWeatherToDOM(fallbackData, 'MET Norway');
+        } catch (fallbackErr) {
+          const cached = readWeatherCache();
+          if (cached && cached.data) {
+            applyWeatherToDOM(cached.data, 'Caché local');
+          } else {
+            document.getElementById('sync-count').textContent = 'Reintentando conexión...';
+          }
         }
-        renderRotatingPhrase();
+      }
+    }
 
-        const funFeels = getFeelsLikeFunDesc(temp, apparent, phraseTick);
+    function sunSVG() {
+      return `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow"><circle cx="32" cy="32" r="14" fill="#FBBF24"/><g stroke="#FBBF24" stroke-width="4" stroke-linecap="round"><line x1="32" y1="6" x2="32" y2="12"/><line x1="32" y1="52" x2="32" y2="58"/><line x1="6" y1="32" x2="12" y2="32"/><line x1="52" y1="32" x2="58" y2="32"/><line x1="13.6" y1="13.6" x2="17.9" y2="17.9"/><line x1="46.1" y1="46.1" x2="50.4" y2="50.4"/><line x1="13.6" y1="50.4" x2="17.9" y2="46.1"/><line x1="46.1" y1="17.9" x2="50.4" y2="13.6"/></g></svg>`;
+    }
+    function moonSVG() {
+      return `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow"><path d="M42 44A18 18 0 0 1 24 26c0-6.5 3.4-12.2 8.6-15.4A19 19 0 1 0 51.4 39.4 17.9 17.9 0 0 1 42 44z" fill="#E2E8F0"/></svg>`;
+    }
+    function cloudSVG() {
+      return `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow"><path d="M46 46H20a11 11 0 0 1-1.3-21.9A15 15 0 0 1 47.6 21 12.5 12.5 0 0 1 46 46z" fill="#F1F5F9"/></svg>`;
+    }
+    function cloudSunSVG() {
+      return `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow"><circle cx="24" cy="24" r="10" fill="#FBBF24"/><path d="M48 48H24a10 10 0 0 1-1.2-19.9A13.5 13.5 0 0 1 49.4 25 11.5 11.5 0 0 1 48 48z" fill="#F8FAFC"/></svg>`;
+    }
+    function rainSVG() {
+      return `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow"><path d="M46 40H20a10 10 0 0 1-1.2-19.9A14 14 0 0 1 47.5 17 11.5 11.5 0 0 1 46 40z" fill="#CBD5E1"/><g stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round"><line x1="23" y1="46" x2="20" y2="54"/><line x1="33" y1="46" x2="30" y2="54"/><line x1="43" y1="46" x2="40" y2="54"/></g></svg>`;
+    }
 
-        document.getElementById('current-temp').textContent = `${temp.toFixed(1)}°`;
-        document.getElementById('current-desc').textContent = info.label;
-        document.getElementById('feels-like').textContent = `Sensación térmica: ${apparent.toFixed(1)}°C · ${funFeels}`;
-        document.getElementById('weather-icon').innerHTML = info.icon;
-
-        document.getElementById('metric-apparent').textContent = `${apparent.toFixed(1)}°C`;
-        document.getElementById('metric-apparent-desc').textContent = funFeels;
-
-        document.getElementById('metric-humidity').textContent = `${curr.relative_humidity_2m}%`;
-        document.getElementById('metric-humidity-desc').textContent = curr.relative_humidity_2m > 70
-          ? "¡Bochorno pegajoso! Agua o jugo helao"
-          : "¡Aire sequito! Igual tómate un juguito o agüita";
-
-        document.getElementById('metric-wind').innerHTML = `${curr.wind_speed_10m} <span class="text-base font-semibold">km/h</span>`;
-        document.getElementById('metric-wind-desc').textContent = curr.wind_speed_10m > 20
-          ? "¡Corre viento fuerte! Agarra bien el sombrero y la chela"
-          : "Brisa piola en el valle, sin volar";
-
-        const uv = data.daily.uv_index_max[0];
-        document.getElementById('metric-uv').textContent = uv.toFixed(1);
-        document.getElementById('metric-uv-desc').textContent = uv >= 8
-          ? "¡Sol qliao atómico! Bloqueador, sombra y agua"
-          : uv >= 5
-          ? "Pega firme el sol, no te hagái el valiente"
-          : "Radiación piola, sin tostarse tanto";
-
-        const nowHourStr = curr.time.slice(0, 13);
-        let startIdx = data.hourly.time.findIndex(t => t.startsWith(nowHourStr));
-        if (startIdx === -1) startIdx = 0;
-
-        let hourlyHTML = '';
-        for (let i = startIdx; i < Math.min(startIdx + 24, data.hourly.time.length); i++) {
-          const hourLabel = i === startIdx ? 'Ahora' : data.hourly.time[i].slice(11, 16);
-          const hTemp = Math.round(data.hourly.temperature_2m[i]);
-          const hProb = data.hourly.precipitation_probability[i];
-          const hInfo = getWeatherDisplay(data.hourly.weather_code[i], hTemp, true);
-          const hVibe = hTemp >= 28 ? "🔥 ¡A tomar jugo!" : hTemp >= 23 ? "🍺 ¡Chela / agua!" : "🍃 Piola";
-
-          hourlyHTML += `
-            <div class="glass-dark rounded-2xl p-3.5 min-w-[96px] flex flex-col items-center justify-between gap-1.5 shrink-0 ${i === startIdx ? 'ring-2 ring-sky-400' : ''}">
-              <span class="text-xs font-bold ${i === startIdx ? 'text-sky-300' : 'text-white/75'}">${hourLabel}</span>
-              <div class="w-8 h-8">${hInfo.icon}</div>
-              <span class="text-base font-extrabold">${hTemp}°</span>
-              <span class="text-[10px] font-semibold text-amber-200/90 text-center leading-tight">${hVibe}</span>
-              <span class="text-[11px] font-semibold text-sky-300">${hProb > 0 ? '💧 ' + hProb + '%' : '—'}</span>
-            </div>
-          `;
-        }
-        document.getElementById('hourly-container').innerHTML = hourlyHTML;
-
-        const minAll = Math.min(...data.daily.temperature_2m_min);
-        const maxAll = Math.max(...data.daily.temperature_2m_max);
-        const span = Math.max(maxAll - minAll, 1);
-
-        let dailyHTML = '';
-        for (let i = 0; i < data.daily.time.length; i++) {
-          const dayName = getShortDayName(data.daily.time[i], i);
-          const dMin = Math.round(data.daily.temperature_2m_min[i]);
-          const dMax = Math.round(data.daily.temperature_2m_max[i]);
-          const dProb = data.daily.precipitation_probability_max[i];
-          const dInfo = getWeatherDisplay(data.daily.weather_code[i], dMax, true);
-          const dDesc = getDailyFunDesc(dMin, dMax, dProb, data.daily.weather_code[i], i);
-
-          const leftPct = ((dMin - minAll) / span) * 100;
-          const widthPct = Math.max(((dMax - dMin) / span) * 100, 8);
-
-          dailyHTML += `
-            <div class="py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div class="flex items-center justify-between md:justify-start gap-3 md:w-56 shrink-0">
-                <span class="w-24 font-bold text-sm sm:text-base">${dayName}</span>
-                <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 shrink-0">${dInfo.icon}</div>
-                  <span class="text-xs font-semibold text-sky-300">${dProb > 0 ? '💧 ' + dProb + '%' : ''}</span>
-                </div>
-              </div>
-              <p class="text-xs sm:text-sm text-amber-100/90 font-medium flex-1">
-                ${dDesc}
-              </p>
-              <div class="flex items-center gap-3 w-full md:w-56 shrink-0">
-                <span class="text-xs sm:text-sm font-bold text-white/65 w-8 text-right">${dMin}°</span>
-                <div class="flex-1 h-2 bg-white/15 rounded-full overflow-hidden relative">
-                  <div class="h-full rounded-full bg-gradient-to-r from-sky-400 via-amber-300 to-orange-500 absolute" style="left: ${leftPct}%; width: ${widthPct}%;"></div>
-                </div>
-                <span class="text-xs sm:text-sm font-extrabold w-8">${dMax}°</span>
-              </div>
-            </div>
-          `;
-        }
-        document.getElementById('daily-container').innerHTML = dailyHTML;
-
-        updateCounter++;
-        const syncTime = new Date().toLocaleTimeString('es-CL', {
-          timeZone: 'America/Santiago',
-          hour12: false,
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit'
-        });
-        document.getElementById('last-sync').textContent = syncTime;
-        document.getElementById('sync-count').textContent = `Actualizado #${updateCounter}`;
+    fetchWeather();
+    setInterval(fetchWeather, 60000);
 
       } catch (err) {
         document.getElementById('sync-count').textContent = 'Reintentando conexión...';
